@@ -2,6 +2,10 @@
 
 ## 1.3
 
+- FIX : Pairing accepted but claimed too late refused (audit RLTM-005) - 1.3.4
+- FIX : Trusted devices off when the module is turned off (audit RLTM-003) - 1.3.3
+- FIX : Pairing accepted with the number of 2 digits shown on the phone, picked among 3 (audit RLTM-002) - 1.3.2
+- FIX : Parallel calls of a phone: only one replaces its token, the phone is no longer logged out (audit RLTM-001) - 1.3.1
 - NEW : Trusted devices, a phone that opens one module without any session of Dolibarr - 1.3.0 (reactivate: tables)
   - Pairing by QR code of one use, accepted on the computer; token limited to the module, replaced when used
   - Every call checks the account as the login does; stolen token detected, every device of the user revoked

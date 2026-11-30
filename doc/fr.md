@@ -31,7 +31,7 @@ Les modules qui s'en servent (par exemple une messagerie) peuvent prévenir un u
 
 Un module peut laisser un téléphone rester connecté **à lui seul**, sans session Dolibarr (DoliTalk, par exemple).
 
-- Appairage par QR code à usage unique (5 minutes), **accepté sur l'ordinateur** de l'utilisateur ; seul le téléphone qui l'a demandé est connecté.
+- Appairage par QR code à usage unique (5 minutes), **accepté sur l'ordinateur** de l'utilisateur, qui choisit parmi 3 le nombre à 2 chiffres affiché sur le téléphone ; seul le téléphone qui l'a demandé est connecté.
 - Le téléphone reçoit un jeton limité au module : son cookie n'est envoyé qu'aux pages de ce module, jamais au reste de Dolibarr. Une fiche demande la connexion habituelle.
 - À chaque appel : compte actif, dates de validité, entité, droit du module, mot de passe inchangé, « déconnecter toutes les sessions » respecté. Le jeton change régulièrement ; un ancien jeton réutilisé déconnecte tous les appareils de l'utilisateur.
 - Durée réglable (30 jours sans usage par défaut, 180 jours au plus, ou désactivé). La configuration liste les appareils de l'entité et permet de les retirer.

@@ -37,8 +37,9 @@ require_once DOL_DOCUMENT_ROOT.'/user/class/user.class.php';
  *    by « disconnect all », password changed), the entity, and the right given by the module;
  * 5. DEFAULT_DAYS without use, MAX_DAYS after the creation; revoked by the user, by the administrator;
  * 6. writes: SameSite=Strict, sameOrigin() and a header of the module (checked by the module);
- * 7. pairing: token of one use (PAIR_SECONDS), accepted on the computer of the user; only the phone that asked
- *    receives the device (claim secret);
+ * 7. pairing: token of one use (PAIR_SECONDS), accepted on the computer of the user with the number of 2 digits
+ *    shown on the phone, picked among 3 (a QR code seen by someone else, in a shared screen, cannot be accepted by
+ *    mistake: the phone of the user shows no number); only the phone that asked receives the device (claim secret);
  * 8. nothing is told of why a device is refused to the caller; the reason is logged.
  */
 class DoliRealtimeDevice
@@ -76,6 +77,9 @@ class DoliRealtimeDevice
 	/** @var int Device used by the last login() */
 	public $deviceId = 0;
 
+	/** @var int Number shown on the phone after pairRequest() */
+	public $code = 0;
+
 	/**
 	 * @param DoliDB $db Database handler
 	 */
@@ -97,7 +101,45 @@ class DoliRealtimeDevice
 	 */
 	public static function enabled()
 	{
-		return self::days() > 0;
+		// The brick itself must be on: turning the module off turns every device off (audit RLTM-003)
+		return (isModEnabled('dolirealtime') || isModEnabled('realtime')) && self::days() > 0;
+	}
+
+	/**
+	 * Number of 2 digits shown on the phone that asks, read from its claim (nothing more stored)
+	 *
+	 * @param string $claimHash SHA-256 of the claim secret
+	 * @return int              10 to 99
+	 */
+	public static function codeOf($claimHash)
+	{
+		return 10 + hexdec(substr((string) $claimHash, 0, 7)) % 90;
+	}
+
+	/**
+	 * The 3 numbers offered on the computer: the one of the phone and 2 others, always the same for one request
+	 *
+	 * @param string $claimHash SHA-256 of the claim secret
+	 * @return int[]            Sorted
+	 */
+	public static function choicesOf($claimHash)
+	{
+		$out = array(self::codeOf($claimHash));
+		$h = hash('sha256', 'realtime-pair-choices|'.$claimHash);
+		for ($i = 0; count($out) < 3 && $i < 9; $i++) {
+			$n = 10 + hexdec(substr($h, $i * 7, 7)) % 90;
+			if (!in_array($n, $out, true)) {
+				$out[] = $n;
+			}
+		}
+		for ($n = 10; count($out) < 3; $n++) {
+			if (!in_array($n, $out, true)) {
+				$out[] = $n;
+			}
+		}
+		sort($out);
+
+		return $out;
 	}
 
 	/**
@@ -274,18 +316,38 @@ class DoliRealtimeDevice
 			return $this->refuse('right');
 		}
 
-		$set = array("date_last_use = '".$this->db->idate($now)."'", "ip_last = '".$this->db->escape(substr(getUserRemoteIP(), 0, 64))."'");
+		$this->db->query("UPDATE ".$p."realtime_device SET date_last_use = '".$this->db->idate($now)."', ip_last = '".$this->db->escape(substr(getUserRemoteIP(), 0, 64))."' WHERE rowid = ".$id);
 		if (hash_equals((string) $d->validator_hash, $given) && $now - $rotated > self::ROTATE_SECONDS) {
-			$validator = bin2hex(random_bytes(32));
-			$set[] = "prev_validator_hash = '".$this->db->escape((string) $d->validator_hash)."'";
-			$set[] = "validator_hash = '".$this->db->escape(hash('sha256', $validator))."'";
-			$set[] = "date_rotated = '".$this->db->idate($now)."'";
-			$this->newCookie = ((int) $conf->entity).'.'.$cookie['selector'].'.'.$validator;
+			$this->newCookie = $this->rotate($id, (string) $d->validator_hash, $cookie['selector'], $now);
 		}
-		$this->db->query("UPDATE ".$p."realtime_device SET ".implode(', ', $set)." WHERE rowid = ".$id);
 		$this->deviceId = $id;
 
 		return $u;
+	}
+
+	/**
+	 * Replace the validator of a device, if nobody did it since it was read. Only one call replaces it: the parallel
+	 * calls of a page read the same row (audit RLTM-001); the others keep the validator they have, accepted as the
+	 * previous one during GRACE_SECONDS.
+	 *
+	 * @param int    $id       Device
+	 * @param string $readHash Hash of the validator read with the row
+	 * @param string $selector Selector of the device
+	 * @param int    $now      Time
+	 * @return string          New value of the cookie, '' when another call replaced it first
+	 */
+	protected function rotate($id, $readHash, $selector, $now)
+	{
+		global $conf;
+
+		$validator = bin2hex(random_bytes(32));
+		$res = $this->db->query("UPDATE ".$this->db->prefix()."realtime_device SET prev_validator_hash = validator_hash, validator_hash = '".hash('sha256', $validator)."', date_rotated = '".$this->db->idate($now)."'"
+			." WHERE rowid = ".((int) $id)." AND validator_hash = '".$this->db->escape($readHash)."'");
+		if (!$res || (int) $this->db->affected_rows($res) !== 1) {
+			return '';
+		}
+
+		return ((int) $conf->entity).'.'.$selector.'.'.$validator;
 	}
 
 	/**
@@ -456,17 +518,17 @@ class DoliRealtimeDevice
 	}
 
 	/**
-	 * State of a pairing of the user (his computer asks while the QR code is shown)
+	 * State of a pairing of the user (their computer asks while the QR code is shown)
 	 *
 	 * @param User $user User
 	 * @param int  $id   Pairing
 	 * @param int  $now  Time (tests)
-	 * @return array{state:string,label:string}|null Null when not his
+	 * @return array{state:string,label:string,choices?:int[]}|null Null when not theirs; choices: once a phone asked
 	 */
 	public function pairState(User $user, $id, $now = 0)
 	{
 		$now = $now ?: dol_now();
-		$r = $this->db->getRow("SELECT state, label, date_expire FROM ".$this->db->prefix()."realtime_pairing WHERE rowid = ".((int) $id)." AND fk_user = ".((int) $user->id));
+		$r = $this->db->getRow("SELECT state, label, claim_hash, date_expire FROM ".$this->db->prefix()."realtime_pairing WHERE rowid = ".((int) $id)." AND fk_user = ".((int) $user->id));
 		if (!is_object($r)) {
 			return null;
 		}
@@ -474,30 +536,51 @@ class DoliRealtimeDevice
 		if (in_array($state, array('pending', 'requested'), true) && (int) $this->db->jdate($r->date_expire) < $now) {
 			$state = 'expired';
 		}
+		$out = array('state' => $state, 'label' => (string) $r->label);
+		if ($state === 'requested' && (string) $r->claim_hash !== '') {
+			$out['choices'] = self::choicesOf((string) $r->claim_hash);
+		}
 
-		return array('state' => $state, 'label' => (string) $r->label);
+		return $out;
 	}
 
 	/**
-	 * The user answers on his computer: accept or refuse the phone that asked
+	 * The user answers on their computer: accept with the number shown on the phone, or refuse. A wrong number refuses
+	 * the phone (a new QR code is needed).
 	 *
 	 * @param User $user   User
 	 * @param int  $id     Pairing
 	 * @param bool $accept Accepted
 	 * @param int  $now    Time (tests)
-	 * @return bool        False when not his, or not waiting for an answer
+	 * @param int  $code   Number picked (needed to accept)
+	 * @return bool        False when not theirs, not waiting for an answer, or a wrong number ($this->error = 'code')
 	 */
-	public function pairAnswer(User $user, $id, $accept, $now = 0)
+	public function pairAnswer(User $user, $id, $accept, $now = 0, $code = 0)
 	{
 		$now = $now ?: dol_now();
-		$res = $this->db->query("UPDATE ".$this->db->prefix()."realtime_pairing SET state = '".($accept ? 'accepted' : 'refused')."' WHERE rowid = ".((int) $id)." AND fk_user = ".((int) $user->id)
-			." AND state = 'requested' AND date_expire >= '".$this->db->idate($now)."'");
+		$this->error = '';
+		$p = $this->db->prefix();
+		$where = " WHERE rowid = ".((int) $id)." AND fk_user = ".((int) $user->id)." AND state = 'requested' AND date_expire >= '".$this->db->idate($now)."'";
+		if ($accept) {
+			$r = $this->db->getRow("SELECT claim_hash FROM ".$p."realtime_pairing".$where);
+			if (!is_object($r) || (string) $r->claim_hash === '') {
+				return false;
+			}
+			if ((int) $code !== self::codeOf((string) $r->claim_hash)) {
+				$this->db->query("UPDATE ".$p."realtime_pairing SET state = 'refused'".$where);
+				$this->error = 'code';
+				dol_syslog(__METHOD__.' wrong number for pairing '.((int) $id).' of user '.((int) $user->id).': refused', LOG_NOTICE);
+				return false;
+			}
+		}
+		$res = $this->db->query("UPDATE ".$p."realtime_pairing SET state = '".($accept ? 'accepted' : 'refused')."'".$where);
 
 		return $res && $this->db->affected_rows($res) > 0;
 	}
 
 	/**
-	 * The phone (no session) asks with the token of the QR code: it gets a claim secret, the computer is asked
+	 * The phone (no session) asks with the token of the QR code: it gets a claim secret and the number to show
+	 * ($this->code), the computer is asked
 	 *
 	 * @param string $module Code of the module
 	 * @param string $token  Token of the QR code
@@ -523,6 +606,7 @@ class DoliRealtimeDevice
 			dol_syslog(__METHOD__.' refused pairing request from '.getUserRemoteIP(), LOG_NOTICE);
 			return '';
 		}
+		$this->code = self::codeOf(hash('sha256', $claim));
 
 		return $claim;
 	}
@@ -563,6 +647,11 @@ class DoliRealtimeDevice
 		}
 		if ($r->state !== 'accepted') {
 			$this->error = $r->state === 'refused' ? 'refused' : 'invalid';
+			return '';
+		}
+		// Accepted, but claimed too late: the page of the phone was left (audit RLTM-005)
+		if ((int) $this->db->jdate($r->date_expire) + 60 < $now) {
+			$this->error = 'expired';
 			return '';
 		}
 		// Used once: the state changes before the device is made

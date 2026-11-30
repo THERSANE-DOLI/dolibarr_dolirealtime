@@ -131,7 +131,7 @@ class DoliRealtimeDeviceTest extends TestCase
 		$d = new DoliRealtimeDevice($this->db);
 		$start = $d->pairStart($this->u['a'], 'rttest', $now);
 		$claim = $d->pairRequest('rttest', $start['token'], $now + 5);
-		$this->assertTrue($d->pairAnswer($this->u['a'], $start['id'], true, $now + 10));
+		$this->assertTrue($d->pairAnswer($this->u['a'], $start['id'], true, $now + 10, $d->code));
 		$value = $d->pairClaim('rttest', $start['token'], $claim, $now + 12);
 		$this->assertMatchesRegularExpression('/^\d+\.[0-9a-f]{24}\.[0-9a-f]{64}$/', $value);
 
@@ -161,16 +161,26 @@ class DoliRealtimeDeviceTest extends TestCase
 		$this->assertSame(0, (int) $this->db->getRow("SELECT COUNT(rowid) AS n FROM ".$this->db->prefix()."realtime_pairing WHERE token_hash = '".$start['token']."'")->n);
 		$claim = $d->pairRequest('rttest', $start['token'], $now + 5);
 		$this->assertSame(64, strlen($claim));
+		$code = $d->code;
+		$this->assertSame(DoliRealtimeDevice::codeOf(hash('sha256', $claim)), $code);
+		$this->assertGreaterThanOrEqual(10, $code);
+		$this->assertLessThanOrEqual(99, $code);
 		// A second phone with the same QR code: refused (the first one asked)
 		$this->assertSame('', $d->pairRequest('rttest', $start['token'], $now + 6));
 		// The computer sees who asks; nothing given before its answer
-		$this->assertSame(array('state' => 'requested', 'label' => 'Chrome Android'), $d->pairState($this->u['a'], $start['id'], $now + 7));
+		$st = $d->pairState($this->u['a'], $start['id'], $now + 7);
+		$this->assertSame('requested', $st['state']);
+		$this->assertSame('Chrome Android', $st['label']);
+		// 3 different numbers, the one of the phone among them, always the same
+		$this->assertCount(3, array_unique($st['choices']));
+		$this->assertContains($code, $st['choices']);
+		$this->assertSame($st['choices'], $d->pairState($this->u['a'], $start['id'], $now + 8)['choices']);
 		$this->assertNull($d->pairState($this->u['b'], $start['id'], $now + 7));
 		$this->assertSame('', $d->pairClaim('rttest', $start['token'], $claim, $now + 8));
 		$this->assertSame('waiting', $d->error);
 		// Another user cannot answer for him
-		$this->assertFalse($d->pairAnswer($this->u['b'], $start['id'], true, $now + 9));
-		$this->assertTrue($d->pairAnswer($this->u['a'], $start['id'], true, $now + 10));
+		$this->assertFalse($d->pairAnswer($this->u['b'], $start['id'], true, $now + 9, $code));
+		$this->assertTrue($d->pairAnswer($this->u['a'], $start['id'], true, $now + 10, $code));
 		// Wrong claim secret, another kind of browser: nothing
 		$this->assertSame('', $d->pairClaim('rttest', $start['token'], str_repeat('0', 64), $now + 11));
 		$_SERVER['HTTP_USER_AGENT'] = self::OTHER;
@@ -192,6 +202,21 @@ class DoliRealtimeDeviceTest extends TestCase
 		$this->assertSame('', $d->pairRequest('rttest', $s3['token'], $now + DoliRealtimeDevice::PAIR_SECONDS + 1));
 		$s4 = $d->pairStart($this->u['a'], 'rttest', $now);
 		$this->assertSame('', $d->pairRequest('rttestother', $s4['token'], $now + 5));
+		// A wrong number refuses the phone: a new QR code is needed
+		$s6 = $d->pairStart($this->u['a'], 'rttest', $now);
+		$c6 = $d->pairRequest('rttest', $s6['token'], $now + 5);
+		$wrong = $d->code === 99 ? 10 : $d->code + 1;
+		$this->assertFalse($d->pairAnswer($this->u['a'], $s6['id'], true, $now + 6, $wrong));
+		$this->assertSame('code', $d->error);
+		$this->assertFalse($d->pairAnswer($this->u['a'], $s6['id'], true, $now + 7, DoliRealtimeDevice::codeOf(hash('sha256', $c6))));
+		$this->assertSame('', $d->pairClaim('rttest', $s6['token'], $c6, $now + 8));
+		$this->assertSame('refused', $d->error);
+		// Accepted but claimed too late: nothing (audit RLTM-005)
+		$s7 = $d->pairStart($this->u['a'], 'rttest', $now);
+		$c7 = $d->pairRequest('rttest', $s7['token'], $now + 5);
+		$this->assertTrue($d->pairAnswer($this->u['a'], $s7['id'], true, $now + 6, $d->code));
+		$this->assertSame('', $d->pairClaim('rttest', $s7['token'], $c7, $now + DoliRealtimeDevice::PAIR_SECONDS + 61));
+		$this->assertSame('expired', $d->error);
 		// A new QR code ends the one shown before
 		$s5 = $d->pairStart($this->u['a'], 'rttest', $now);
 		$d->pairStart($this->u['a'], 'rttest', $now + 1);
@@ -231,6 +256,60 @@ class DoliRealtimeDeviceTest extends TestCase
 		$this->assertNull($d->login('rttest', $this->right(), $t + DoliRealtimeDevice::GRACE_SECONDS + 6, $this->cookie($new)));
 		$this->assertNull($d->login('rttest', $this->right(), $t + DoliRealtimeDevice::GRACE_SECONDS + 6, $this->cookie($second)));
 		$this->assertSame('revoked', $d->error);
+	}
+
+	/**
+	 * The brick turned off turns its devices off (audit RLTM-003)
+	 *
+	 * @return void
+	 */
+	public function testModuleOffNoDevice()
+	{
+		global $conf;
+
+		$now = dol_now();
+		$value = $this->paired($now);
+		$saved = $conf->modules;
+		unset($conf->modules['dolirealtime'], $conf->modules['realtime']);
+		$d = new DoliRealtimeDevice($this->db);
+		$this->assertFalse(DoliRealtimeDevice::enabled());
+		$this->assertNull($d->login('rttest', $this->right(), $now + 20, $this->cookie($value)));
+		$this->assertSame('off', $d->error);
+		$conf->modules = $saved;
+		$this->assertNotNull($d->login('rttest', $this->right(), $now + 21, $this->cookie($value)));
+	}
+
+	/**
+	 * Parallel calls of a page read the same row: only one replaces the validator (audit RLTM-001)
+	 *
+	 * @return void
+	 */
+	public function testOneRotationForParallelCalls()
+	{
+		$now = dol_now();
+		$value = $this->paired($now);
+		$c = $this->cookie($value);
+		$d = new class ($this->db) extends DoliRealtimeDevice {
+			/**
+			 * @param int    $id       Device
+			 * @param string $readHash Hash read
+			 * @param string $selector Selector
+			 * @param int    $now      Time
+			 * @return string
+			 */
+			public function rotateNow($id, $readHash, $selector, $now)
+			{
+				return $this->rotate($id, $readHash, $selector, $now);
+			}
+		};
+		$row = $this->db->getRow("SELECT rowid, validator_hash FROM ".$this->db->prefix()."realtime_device WHERE selector = '".$c['selector']."'");
+		$t = $now + DoliRealtimeDevice::ROTATE_SECONDS + 30;
+		$first = $d->rotateNow((int) $row->rowid, (string) $row->validator_hash, $c['selector'], $t);
+		$this->assertNotSame('', $first);
+		// The second call read the same row: it replaces nothing, its validator stays good (previous one)
+		$this->assertSame('', $d->rotateNow((int) $row->rowid, (string) $row->validator_hash, $c['selector'], $t));
+		$this->assertNotNull($d->login('rttest', $this->right(), $t + 5, $c));
+		$this->assertNotNull($d->login('rttest', $this->right(), $t + 6, $this->cookie($first)));
 	}
 
 	/**
