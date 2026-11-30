@@ -6,8 +6,17 @@ This module is a shared service. On its own it shows nothing: the other modules 
 
 - **Standard**: nothing changes. Each module keeps its usual refresh.
 - **Fast**: a single tab per browser asks the server every few seconds, for all the other open tabs. This call is light: it does not start Dolibarr and only returns numbers.
+- **Instant**: the same, and a push service (Mercure) installed beside Dolibarr delivers the events at once. The light call then only catches up, once a minute. If the service stops, the browsers go back to the mode Fast by themselves, nothing is lost.
 
 The rhythm follows the activity. The active interval applies while the user works in a tab, the idle interval after 2 minutes without action. After 30 minutes without action, the browser stops asking until the next action.
+
+## Push service (mode Instant)
+
+1. Install the hub: the folder `dev/mercure/` of the module runs a single Docker container for one or several Dolibarr. `dev/mercure/hub.sh start`, then `dev/mercure/hub.sh add <name> <hub name> <address of Dolibarr>`. Without Docker: `mercure.service` (systemd). Details: `dev/mercure/README.md`.
+2. Type in the section Push service the settings printed by `hub.sh add` (address, issuer, two keys), save, click **Test**.
+3. Choose the mode Instant (refused as long as the test did not pass with the present settings).
+
+One server can serve several customers: each one has its own hub, with its own keys. A token of a customer is refused by the hub of another one. The operator of the server sees numbers and times, never a content.
 
 ## Security
 
@@ -36,6 +45,8 @@ if ($path && dol_include_once($path) && realtimeIsActive()) {
 
 - Topics: `user/<id>` (personal topic) or `<module>/<name>/<id>` (shared topic, declared by the hook `realtimeTopics` in the context `realtime`, by adding the topics to `$this->results['topics']`).
 - Data: integers, booleans and short codes `[a-z0-9_]` only, lists of them included.
+- Short-lived event (« is writing »): `realtimeSignal('mymodule', $topics, 'typing', array('conv' => 40))`, never written to the journal, delivered in mode Instant only (`event.signal` is `true`).
+- Another push service: hook `realtimePushDrivers` (context `realtime`), a class with the methods of `DoliRealtimePushDriverInterface`.
 
 In the browser:
 
@@ -51,4 +62,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 ```
 
-`Dolibarr.tools.realtime.status()` returns `standard`, `fast` or `fallback` (server unreachable for the moment).
+`Dolibarr.tools.realtime.status()` returns `standard`, `fast`, `instant` or `fallback` (server unreachable for the moment).

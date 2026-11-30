@@ -14,14 +14,16 @@
 -- along with this program.  If not, see https://www.gnu.org/licenses/.
 
 -- Journal of the real time service: who must be told what, by numbers only (never a text, a name, an address).
--- One row per topic (personal topic user/<id> or shared topic <module>/<name>/<id>). Written only when the mode is
--- not « Standard »; kept 24 h. Same table for the external module and the future core module.
+-- One row per topic (personal topic user/<id> or shared topic <module>/<name>/<id>); the rows of one publication
+-- share « pub » (one delivery by the push service). Written only when the mode is not « Standard »; kept 24 h.
+-- Same table for the external module and the future core module.
 CREATE TABLE llx_realtime_event(
 	rowid integer AUTO_INCREMENT PRIMARY KEY NOT NULL,
 	entity integer DEFAULT 1 NOT NULL,
 	module varchar(32) NOT NULL,
 	topic varchar(80) NOT NULL,
 	type varchar(32) NOT NULL,
+	pub varchar(16) DEFAULT NULL,
 	data varchar(1000) DEFAULT NULL,
 	fk_user_author integer DEFAULT 0 NOT NULL,
 	origin varchar(32) DEFAULT NULL,

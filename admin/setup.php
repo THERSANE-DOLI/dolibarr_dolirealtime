@@ -65,6 +65,7 @@ require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.formsetup.class.php';
 require_once __DIR__.'/../lib/dolirealtime.lib.php';
 require_once __DIR__.'/../class/dolirealtime.class.php';
+require_once __DIR__.'/../class/dolirealtimepush.class.php';
 
 $langs->loadLangs(array('admin', 'dolirealtime@dolirealtime'));
 
@@ -85,6 +86,7 @@ $formSetup->newItem('DoliRealtimeSetupService')->setAsTitle();
 $item = $formSetup->newItem('REALTIME_MODE')->setAsSelect(array(
 	'standard' => $langs->trans('DoliRealtimeModeStandard'),
 	'fast' => $langs->trans('DoliRealtimeModeFast'),
+	'instant' => $langs->trans('DoliRealtimeModeInstant'),
 ));
 $item->nameText = $langs->trans('DoliRealtimeSetupMode');
 $item->helpText = $langs->trans('DoliRealtimeSetupModeHelp');
@@ -105,6 +107,8 @@ $item->defaultFieldValue = '60';
  * Actions
  */
 
+$previousMode = DoliRealtime::mode();
+
 include DOL_DOCUMENT_ROOT.'/core/actions_setmoduleoptions.inc.php';
 
 if ($action == 'update') {
@@ -115,6 +119,33 @@ if ($action == 'update') {
 	if (!in_array(getDolGlobalString('REALTIME_MODE'), DoliRealtime::MODES, true)) {
 		dolibarr_set_const($db, 'REALTIME_MODE', 'standard', 'chaine', 0, '', 0);
 	}
+	// Instant only with a push service that passed its test with its present settings
+	if (getDolGlobalString('REALTIME_MODE') === 'instant' && $previousMode !== 'instant' && !DoliRealtimePush::ready()) {
+		dolibarr_set_const($db, 'REALTIME_MODE', $previousMode, 'chaine', 0, '', 0);
+		setEventMessages($langs->trans('DoliRealtimeInstantNeedsTest'), null, 'errors');
+	}
+	DoliRealtimePush::reset();
+}
+
+// Push service: its settings, its test (POST with the token of the form, checked by main.inc.php)
+$pushTest = null;
+if ($action == 'savepush') {
+	$values = array();
+	$driver = DoliRealtimePush::make(GETPOST('push_driver', 'aZ09'));
+	if ($driver) {
+		foreach ($driver->fields() as $key => $f) {
+			$values[$key] = GETPOST('push_'.$key, $f['type'] === 'secret' ? 'none' : 'alphanohtml');
+		}
+	}
+	$error = DoliRealtimePush::save($db, GETPOST('push_driver', 'aZ09'), $values);
+	if ($error === '') {
+		setEventMessages($langs->trans('SetupSaved'), null);
+	} else {
+		setEventMessages($error, null, 'errors');
+	}
+}
+if ($action == 'testpush') {
+	$pushTest = DoliRealtimePush::test($db);
 }
 
 // The values in use are shown, the defaults too when nothing was saved yet
@@ -172,6 +203,74 @@ print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimeSetupCpu').'</td><td
 print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimeSetupJournal').'</td><td>'.(is_object($rows) ? (int) $rows->n : 0).'</td></tr>';
 print '</table></div>';
 print '<span class="opacitymedium small">'.$langs->trans('DoliRealtimeSetupLoadHelp').'</span>';
+
+// Push service of the mode « Instant »
+$chosen = getDolGlobalString('REALTIME_PUSH_DRIVER', 'mercure');
+$drivers = DoliRealtimePush::drivers();
+if (!isset($drivers[$chosen])) {
+	$chosen = 'mercure';
+}
+$driver = DoliRealtimePush::make($chosen);
+
+print '<br><br>';
+print load_fiche_titre($langs->trans('DoliRealtimeSetupPush'), '', '');
+print '<span class="opacitymedium">'.$langs->trans('DoliRealtimeSetupPushIntro').'</span><br><br>';
+print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'" autocomplete="off">';
+print '<input type="hidden" name="token" value="'.newToken().'">';
+print '<input type="hidden" name="action" value="savepush">';
+print '<div class="div-table-responsive-no-min"><table class="noborder centpercent">';
+print '<tr class="liste_titre"><td>'.$langs->trans('Parameter').'</td><td>'.$langs->trans('Value').'</td></tr>';
+print '<tr class="oddeven"><td class="titlefieldcreate">'.$langs->trans('DoliRealtimeSetupPushDriver').'</td><td><select name="push_driver" class="flat minwidth200">';
+foreach ($drivers as $code => $desc) {
+	print '<option value="'.dol_escape_htmltag($code).'"'.($code === $chosen ? ' selected' : '').'>'.dol_escape_htmltag($langs->trans($desc['label'])).'</option>';
+}
+print '</select>';
+if (!empty($drivers[$chosen]['doc'])) {
+	print ' <a href="'.dol_escape_htmltag($drivers[$chosen]['doc']).'" target="_blank" rel="noopener noreferrer">'.$langs->trans('DoliRealtimeDocumentation').'</a>';
+}
+print '</td></tr>';
+if ($driver) {
+	$values = DoliRealtimePush::values($driver);
+	foreach ($driver->fields() as $key => $f) {
+		$secret = $f['type'] === 'secret';
+		$label = $langs->trans($f['label']);
+		$help = empty($f['help']) ? '' : $langs->trans($f['help']);
+		print '<tr class="oddeven"><td>'.(!empty($f['required']) ? '<span class="fieldrequired">'.$label.'</span>' : $label);
+		print '</td><td>';
+		if ($secret) {
+			// Never shown again: left empty, the key saved is kept
+			print '<input type="password" class="flat minwidth300" name="push_'.dol_escape_htmltag($key).'" value="" autocomplete="new-password" placeholder="'.dol_escape_htmltag($values[$key] !== '' ? $langs->trans('DoliRealtimePushSecretSaved') : '').'">';
+		} else {
+			print '<input type="text" class="flat minwidth300" name="push_'.dol_escape_htmltag($key).'" value="'.dol_escape_htmltag($values[$key]).'">';
+		}
+		if ($help !== '') {
+			print '<br><span class="opacitymedium small">'.dol_escape_htmltag($help).'</span>';
+		}
+		print '</td></tr>';
+	}
+	$driver->configure($values, DoliRealtimePush::namespaceId());
+	$state = !$driver->isConfigured() ? 'DoliRealtimePushStateMissing' : (DoliRealtimePush::isTested($driver, $values) ? 'DoliRealtimePushStateTested' : 'DoliRealtimePushStateNotTested');
+	print '<tr class="oddeven"><td>'.$langs->trans('Status').'</td><td>'.$langs->trans($state).'</td></tr>';
+	$last = DoliRealtimePush::lastError();
+	if ($last) {
+		print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimePushLastError').'</td><td><span class="error">'.dol_print_date($last['at'], 'dayhour').' : '.dol_escape_htmltag($last['message']).'</span></td></tr>';
+	}
+}
+print '</table></div>';
+print '<div class="center"><input type="submit" class="button button-save" value="'.$langs->trans('Save').'"></div>';
+print '</form>';
+
+if ($driver) {
+	print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'">';
+	print '<input type="hidden" name="token" value="'.newToken().'">';
+	print '<input type="hidden" name="action" value="testpush">';
+	print '<div class="center"><input type="submit" class="button" value="'.$langs->trans('DoliRealtimePushTest').'"></div>';
+	print '</form>';
+	if ($pushTest !== null) {
+		print '<div class="'.($pushTest['ok'] ? 'ok' : 'error').'">'.dol_escape_htmltag($pushTest['message']).'</div>';
+	}
+}
+print '<span class="opacitymedium small">'.$langs->trans('DoliRealtimeSetupPushGuide').'</span>';
 
 print dol_get_fiche_end();
 

@@ -50,7 +50,7 @@ class modDoliRealtime extends DolibarrModules
 		$this->descriptionlong = "DoliRealtimeDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '1.0.0';
+		$this->version = '1.1.0';
 		$this->url_last_version = 'https://s.thersane.fr/module-version/'.strtolower($this->name).'_'.$this->numero.'.txt';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-bolt_fas_#2f6fd6';
@@ -147,6 +147,15 @@ class modDoliRealtime extends DolibarrModules
 		// _load_tables() returns 0 on an SQL failure (and 1 when the folder is missing): checked both ways
 		if ($result <= 0 || !is_dir(dol_buildpath('/dolirealtime/sql/', 0))) {
 			return -1;
+		}
+		// Dolibarr before 19 does not run the update_*.sql files of the modules: the columns added since 1.0.0 are
+		// added here when missing (nothing done when they exist)
+		$table = $this->db->prefix().'realtime_event';
+		if (!$this->db->query("SELECT pub FROM ".$table." WHERE 1 = 0")) {
+			if (!$this->db->query("ALTER TABLE ".$table." ADD COLUMN pub varchar(16) DEFAULT NULL")) {
+				$this->error = $this->db->lasterror();
+				return -1;
+			}
 		}
 
 		return $this->_init(array(), $options);

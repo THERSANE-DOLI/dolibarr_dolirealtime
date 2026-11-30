@@ -22,6 +22,7 @@
  */
 
 require_once __DIR__.'/dolirealtimeevent.class.php';
+require_once __DIR__.'/dolirealtimepush.class.php';
 
 /**
  * Engine of the real time service.
@@ -29,6 +30,8 @@ require_once __DIR__.'/dolirealtimeevent.class.php';
  * Modes (REALTIME_MODE, global to the instance: it is about the load of the server):
  * - standard: nothing is written, nothing is loaded; each module keeps its own refresh.
  * - fast: the journal is written, one tab per browser asks live.php every few seconds.
+ * - instant: the same, and the push service of the settings delivers the events at once (live.php then only catches
+ *   up once a minute). Chosen only once the service passed its test with its present settings.
  *
  * The consumers never call this class: they use the functions of lib/realtime_api.lib.php (shared contract with the
  * future core module) and, in the browser, Dolibarr.tools.realtime.
@@ -36,7 +39,7 @@ require_once __DIR__.'/dolirealtimeevent.class.php';
 class DoliRealtime
 {
 	/** Modes of REALTIME_MODE */
-	const MODES = array('standard', 'fast');
+	const MODES = array('standard', 'fast', 'instant');
 
 	/** Measured on a development computer (doc): a light call of live.php, in milliseconds */
 	const LIGHT_MS = 2;
@@ -176,7 +179,14 @@ class DoliRealtime
 			return false;
 		}
 
-		// No push service before the drivers (RT3b): nothing to deliver
+		if (!self::isActive()) {
+			return true;
+		}
+		// Never written: the push service alone (mode « Instant », tested), lost without harm otherwise
+		DoliRealtimePush::queue(array_values(array_unique($topics)), array(
+			'id' => 0, 'pub' => DoliRealtimeEvent::newPub(), 'module' => $module, 'type' => $type, 'data' => $data, 'author' => 0, 'origin' => '', 'signal' => true,
+		));
+
 		return true;
 	}
 
@@ -246,6 +256,8 @@ class DoliRealtime
 			'idle' => $rhythm['idle'],
 			'url' => dol_buildpath('/dolirealtime/live.php', 1),
 			'last' => DoliRealtimeEvent::cursor($this->db),
+			// Same topics and same end as the token; null: no push service ready, the light call alone
+			'push' => DoliRealtimePush::subscriber((int) $user->id, $topics, $signed['expires']),
 		);
 	}
 

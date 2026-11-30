@@ -6,8 +6,17 @@ Questo modulo è un servizio comune. Da solo non mostra nulla: gli altri moduli 
 
 - **Standard**: non cambia nulla. Ogni modulo mantiene il suo aggiornamento abituale.
 - **Rapida**: una sola scheda per browser interroga il server ogni pochi secondi, per tutte le altre schede aperte. Questa chiamata è leggera: non avvia Dolibarr e restituisce solo numeri.
+- **Istantanea**: lo stesso, e un servizio push (Mercure) installato accanto a Dolibarr consegna subito gli eventi. La chiamata leggera serve allora solo a recuperare, una volta al minuto. Se il servizio si ferma, i browser tornano da soli alla modalità Rapida, non si perde nulla.
 
 Il ritmo segue l'attività. L'intervallo attivo vale finché l'utente lavora in una scheda, l'intervallo di inattività dopo 2 minuti senza azioni. Dopo 30 minuti senza azioni, il browser non interroga più fino all'azione successiva.
+
+## Servizio push (modalità Istantanea)
+
+1. Installare l'hub: la cartella `dev/mercure/` del modulo avvia un solo container Docker per uno o più Dolibarr. `dev/mercure/hub.sh start`, poi `dev/mercure/hub.sh add <nome> <nome dell'hub> <indirizzo di Dolibarr>`. Senza Docker: `mercure.service` (systemd). Dettagli: `dev/mercure/README.md`.
+2. Inserire nella sezione Servizio push le impostazioni mostrate da `hub.sh add` (indirizzo, emittente, due chiavi), salvare, cliccare su **Testa**.
+3. Scegliere la modalità Istantanea (rifiutata finché il test non è riuscito con le impostazioni attuali).
+
+Un server può servire più clienti: ognuno ha il proprio hub, con le proprie chiavi. Un token di un cliente è rifiutato dall'hub di un altro. Il gestore del server vede numeri e orari, mai un contenuto.
 
 ## Sicurezza
 
@@ -36,6 +45,8 @@ if ($path && dol_include_once($path) && realtimeIsActive()) {
 
 - Argomenti: `user/<id>` (argomento personale) o `<module>/<name>/<id>` (argomento condiviso, dichiarato dall'hook `realtimeTopics` nel contesto `realtime`, aggiungendo gli argomenti in `$this->results['topics']`).
 - Dati: solo interi, booleani e codici brevi `[a-z0-9_]`, liste comprese.
+- Evento effimero (« sta scrivendo »): `realtimeSignal('mymodule', $topics, 'typing', array('conv' => 40))`, mai scritto nel registro, consegnato solo in modalità Istantanea (`event.signal` vale `true`).
+- Altro servizio push: hook `realtimePushDrivers` (contesto `realtime`), una classe con i metodi di `DoliRealtimePushDriverInterface`.
 
 Nel browser:
 
@@ -51,4 +62,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 ```
 
-`Dolibarr.tools.realtime.status()` restituisce `standard`, `fast` o `fallback` (server per ora irraggiungibile).
+`Dolibarr.tools.realtime.status()` restituisce `standard`, `fast`, `instant` o `fallback` (server per ora irraggiungibile).

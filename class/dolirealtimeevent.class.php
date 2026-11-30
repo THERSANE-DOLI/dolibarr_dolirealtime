@@ -182,12 +182,14 @@ class DoliRealtimeEvent
 		$json = $data ? (string) json_encode($data) : '';
 		$origin = self::origin();
 		$authorId = $author instanceof User ? (int) $author->id : 0;
-		$common = "'".$this->db->escape($module)."', '%s', '".$this->db->escape($type)."', ".($json === '' ? 'NULL' : "'".$this->db->escape($json)."'").", "
+		// Key shared by the rows of this publication: the push service delivers it once, the browser applies it once
+		$pub = self::newPub();
+		$common = "'".$this->db->escape($module)."', '%s', '".$this->db->escape($type)."', '".$pub."', ".($json === '' ? 'NULL' : "'".$this->db->escape($json)."'").", "
 			.$authorId.", ".($origin === '' ? 'NULL' : "'".$this->db->escape($origin)."'").", '".$this->db->idate(dol_now())."'";
 
 		$this->db->begin();
 		foreach ($topics as $topic) {
-			$sql = "INSERT INTO ".$p."realtime_event (entity, module, topic, type, data, fk_user_author, origin, datec) VALUES ("
+			$sql = "INSERT INTO ".$p."realtime_event (entity, module, topic, type, pub, data, fk_user_author, origin, datec) VALUES ("
 				.((int) $conf->entity).", ".sprintf($common, $this->db->escape($topic)).")";
 			if (!$this->db->query($sql)) {
 				// The journal only makes the screens quicker: the action of the caller is never refused for it
@@ -201,7 +203,23 @@ class DoliRealtimeEvent
 		}
 		$this->db->commit();
 
+		if (getDolGlobalString('REALTIME_MODE') === 'instant') {
+			// Delivered at the end of the request to the subscribers of these topics only, one message for all of them
+			require_once __DIR__.'/dolirealtimepush.class.php';
+			DoliRealtimePush::queue($topics, array(
+				'id' => $this->lastIds[0], 'pub' => $pub, 'module' => $module, 'type' => $type, 'data' => $data, 'author' => $authorId, 'origin' => $origin,
+			));
+		}
+
 		return count($this->lastIds);
+	}
+
+	/**
+	 * @return string Key of a publication: 16 hexadecimal characters, random
+	 */
+	public static function newPub()
+	{
+		return bin2hex(random_bytes(8));
 	}
 
 	/**
@@ -219,10 +237,11 @@ class DoliRealtimeEvent
 	// ---------- Reading (live.php, without Dolibarr started) ----------
 
 	/**
-	 * An event as the browser receives it
+	 * An event as the browser receives it, from live.php or from a push driver. No topic: a publication to several
+	 * topics of one user comes once, whichever topic brought it.
 	 *
 	 * @param object $r Row of the journal
-	 * @return array{id:int,module:string,type:string,topic:string,data:array<string,mixed>,author:int,origin:string}
+	 * @return array{id:int,pub:string,module:string,type:string,data:array<string,mixed>,author:int,origin:string}
 	 */
 	public static function format($r)
 	{
@@ -230,9 +249,9 @@ class DoliRealtimeEvent
 
 		return array(
 			'id' => (int) $r->rowid,
+			'pub' => (string) $r->pub,
 			'module' => (string) $r->module,
 			'type' => (string) $r->type,
-			'topic' => (string) $r->topic,
 			'data' => is_array($data) ? $data : array(),
 			'author' => (int) $r->fk_user_author,
 			'origin' => (string) $r->origin,
@@ -293,16 +312,25 @@ class DoliRealtimeEvent
 		foreach ($topics as $t) {
 			$in[] = "'".$db->escape($t)."'";
 		}
-		$rows = $db->getRows("SELECT rowid, module, topic, type, data, fk_user_author, origin FROM ".$p."realtime_event WHERE entity = ".((int) $entity)." AND topic IN (".implode(',', $in).") AND rowid > ".$since." AND rowid <= ".$max
+		$rows = $db->getRows("SELECT rowid, module, type, pub, data, fk_user_author, origin FROM ".$p."realtime_event WHERE entity = ".((int) $entity)." AND topic IN (".implode(',', $in).") AND rowid > ".$since." AND rowid <= ".$max
 			." ORDER BY rowid LIMIT ".(self::MAX_READ + 1));
 		$rows = is_array($rows) ? $rows : array();
 		if (count($rows) > self::MAX_READ) {
 			$out['reset'] = true;
 			return $out;
 		}
+		$seen = array();
 		foreach ($rows as $r) {
 			$e = self::format($r);
-			// The number of a tab is given to its own user only: nobody learns the tabs of the others
+			// One publication to several topics of this user (his own and a shared one): given once
+			if ($e['pub'] !== '') {
+				if (isset($seen[$e['pub']])) {
+					continue;
+				}
+				$seen[$e['pub']] = true;
+			}
+			// The number of a tab is given to its own user only here (the push service gives it to all the receivers:
+			// harmless, a tab leaves an event out only when its user is the author too)
 			if ($e['author'] !== (int) $userId) {
 				$e['origin'] = '';
 			}

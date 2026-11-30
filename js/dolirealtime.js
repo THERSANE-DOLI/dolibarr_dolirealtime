@@ -15,9 +15,10 @@
  */
 
 /**
- * Tool Dolibarr.tools.realtime: the events published by the modules for this user, a few seconds after they happen.
+ * Tool Dolibarr.tools.realtime: the events published by the modules for this user, a few seconds after they happen
+ * (mode « Fast »), or at once (mode « Instant »).
  *
- *   Dolibarr.tools.realtime.on('collabtrack', 'presence', (event) => { ... });  // event: {id, module, type, topic, data, author}
+ *   Dolibarr.tools.realtime.on('collabtrack', 'presence', (event) => { ... });  // event: {id, pub, module, type, data, author, signal}
  *   Dolibarr.tools.realtime.on('collabtrack', '*', cb);       // every event of a module
  *   Dolibarr.tools.realtime.on('collabtrack', 'reset', cb);   // events were lost: read again what is shown
  *   Dolibarr.tools.realtime.off('collabtrack', 'presence', cb);
@@ -29,8 +30,15 @@
  *   tab takes over from the same cursor.
  * - Rhythm: the active interval while the user is active in any tab, the idle interval after 2 minutes without
  *   activity (a hidden tab is not activity), nothing after 30 minutes (started again by the next activity).
+ * - Instant: the leader also listens to the push driver of the settings (its adapter is loaded when the token says
+ *   so, and registers by registerDriver). While it is connected, live.php is only asked once a minute to catch up;
+ *   when it fails, back to the rhythm above. The journal stays the reference: an event is applied once, whichever
+ *   way it came first (key « pub » of its publication). Short-lived events (signal: true, « is writing ») come by
+ *   the push service only.
  * - What comes back is numbers only: each module reads again what it shows through its own calls (rights checked).
  * - Same contract as the future core module: the consumers never know which module provides the tool.
+ *
+ * Adapter of a push driver: { connect(config, on) } returns { close() }; on.open(), on.event(event), on.error(fatal).
  */
 (function () {
 	'use strict';
@@ -47,15 +55,22 @@
 	const ACTIVE_MS = 2 * 60 * 1000;
 	const IDLE_MS = 30 * 60 * 1000;
 	const MARK_MS = 10 * 1000;
+	const CATCH_UP_MS = 60 * 1000;
+	const SEEN_MAX = 500;
 	const name = 'dolibarr-realtime-' + scope;
 	const origin = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+	const nonce = document.currentScript ? document.currentScript.nonce : '';
 
 	const handlers = new Map();
 	const adapters = {};
+	const scripts = {};
+	const seen = new Set();
 	const L = {
 		token: '', expires: 0, url: '', interval: Math.max(3, parseInt(ctx('interval', 5), 10) || 5), last: 0,
 		timer: 0, busy: false, failures: 0, asleep: false, leader: false, stopped: false, mine: Date.now(), marked: 0,
-		status: mode === 'standard' ? 'standard' : mode,
+		status: mode,
+		// Push: settings given with the token, connection, connected
+		push: null, pushKey: '', conn: null, pushOn: false,
 	};
 	L.idle = Math.max(L.interval, parseInt(ctx('idle', 60), 10) || 60);
 
@@ -79,6 +94,21 @@
 			}
 		});
 	}
+	/** @returns {boolean} The publication was not applied yet (and is marked now) */
+	function fresh(e) {
+		const pub = e && e.pub ? String(e.pub) : '';
+		if (!pub) {
+			return true;
+		}
+		if (seen.has(pub)) {
+			return false;
+		}
+		seen.add(pub);
+		if (seen.size > SEEN_MAX) {
+			seen.delete(seen.values().next().value);
+		}
+		return true;
+	}
 	function dispatch(msg) {
 		L.last = Math.max(L.last, parseInt(msg.last, 10) || 0);
 		if (msg.reset) {
@@ -90,11 +120,15 @@
 			Dolibarr.executeHook('realtime:reset', {});
 		}
 		(msg.events || []).forEach(e => {
+			// Applied once, whether it came by the push service or by the light call
+			if (!fresh(e)) {
+				return;
+			}
 			// The change made by this tab itself is left out: its number and this user as author
 			if (e.origin && e.origin === origin && +e.author === me) {
 				return;
 			}
-			const event = { id: +e.id, module: e.module, type: e.type, topic: e.topic, data: e.data || {}, author: +e.author };
+			const event = { id: +e.id || 0, pub: e.pub || '', module: e.module, type: e.type, data: e.data || {}, author: +e.author || 0, signal: !!e.signal };
 			call(handlers.get(key(e.module, e.type)), event);
 			call(handlers.get(key(e.module, '*')), event);
 		});
@@ -104,6 +138,11 @@
 			L.status = status;
 			Dolibarr.executeHook('realtime:status', { status });
 		}
+	}
+	/** Status of this leader, told to the other tabs too */
+	function tell(status) {
+		setStatus(status);
+		post({ type: 'status', status });
 	}
 
 	// ---------- Tabs ----------
@@ -163,7 +202,99 @@
 		if (quiet > IDLE_MS) {
 			return 0;
 		}
+		if (L.pushOn) {
+			return CATCH_UP_MS;
+		}
 		return (quiet > ACTIVE_MS ? L.idle : L.interval) * 1000;
+	}
+
+	// ---------- Push driver (leader only) ----------
+
+	/** The script of an adapter, loaded once; resolves when it ran (it registers itself) */
+	function loadScript(url) {
+		if (!scripts[url]) {
+			scripts[url] = new Promise((resolve) => {
+				const s = document.createElement('script');
+				s.src = url;
+				if (nonce) {
+					s.nonce = nonce;
+				}
+				s.onload = () => resolve(true);
+				s.onerror = () => resolve(false);
+				document.head.appendChild(s);
+			});
+		}
+		return scripts[url];
+	}
+	/** New settings of the push (new token, topics changed): connect again with them */
+	function setPush(push) {
+		const k = push ? JSON.stringify(push) : '';
+		if (k === L.pushKey) {
+			return;
+		}
+		L.pushKey = k;
+		L.push = push;
+		closePush();
+		openPush();
+	}
+	async function openPush() {
+		if (L.conn || !L.push || !L.leader || L.asleep || L.stopped) {
+			return;
+		}
+		const push = L.push;
+		if (!adapters[push.driver] && push.js) {
+			await loadScript(push.js);
+		}
+		const adapter = adapters[push.driver];
+		if (!adapter || L.conn || push !== L.push) {
+			// Script of the adapter missing (blocked, not loaded), or other settings meanwhile: the light call alone
+			return;
+		}
+		try {
+			L.conn = adapter.connect(push.config || {}, {
+				open() {
+					L.pushOn = true;
+					L.failures = 0;
+					tell('instant');
+					// Connected (again): what happened meanwhile comes from the journal
+					schedule(0);
+				},
+				event(ev) {
+					if (!ev || typeof ev !== 'object' || !ev.type) {
+						return;
+					}
+					const msg = { type: 'events', reset: false, events: [ev], last: L.last };
+					post(msg);
+					dispatch(msg);
+				},
+				error(fatal) {
+					const was = L.pushOn;
+					L.pushOn = false;
+					if (fatal) {
+						// Refused (token expired, hub down for good): a new token at the next call
+						closePush();
+						L.token = '';
+					}
+					if (was) {
+						tell(L.failures ? 'fallback' : 'fast');
+						schedule(0);
+					}
+				},
+			});
+		} catch (e) {
+			L.conn = null;
+		}
+	}
+	function closePush() {
+		if (L.conn) {
+			try {
+				L.conn.close();
+			} catch (e) {
+				// already closed
+			}
+		}
+		L.conn = null;
+		L.pushOn = false;
 	}
 
 	// ---------- Light call (leader only) ----------
@@ -190,6 +321,7 @@
 		if (!L.last) {
 			L.last = parseInt(r.last, 10) || 0;
 		}
+		setPush(r.push || null);
 		return true;
 	}
 	function schedule(ms) {
@@ -205,7 +337,9 @@
 		}
 		const wait = delay();
 		if (!wait) {
+			// Asleep: the next activity wakes it up; the connection of the push is closed too (the hub keeps none)
 			L.asleep = true;
+			closePush();
 			return;
 		}
 		L.busy = true;
@@ -215,13 +349,14 @@
 				if (!await newToken()) {
 					// Turned off meanwhile by the administrator, or another entity: the modules keep their own refresh
 					L.busy = false;
+					closePush();
 					if (!L.stopped) {
-						setStatus('standard');
-						post({ type: 'status', status: 'standard' });
+						tell('standard');
 					}
 					return;
 				}
 			}
+			openPush();
 			const resp = await fetch(L.url + '?since=' + encodeURIComponent(L.last), { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json', 'X-Realtime-Live': L.token } });
 			if (resp.status === 401) {
 				// Token refused (expired, key of the instance changed): a new one next time, slower if it goes on
@@ -246,14 +381,14 @@
 				}
 			}
 			L.failures = 0;
-			setStatus(mode);
-			post({ type: 'status', status: mode });
+			tell(L.pushOn ? 'instant' : 'fast');
 		} catch (err) {
 			// Network or server down: slower each time, never in a loop; the modules keep their own refresh meanwhile
 			L.failures++;
 			next = Math.min(60000, wait * Math.pow(2, L.failures));
-			setStatus('fallback');
-			post({ type: 'status', status: 'fallback' });
+			if (!L.pushOn) {
+				tell('fallback');
+			}
 		} finally {
 			L.busy = false;
 		}
@@ -262,6 +397,7 @@
 	function stop() {
 		L.stopped = true;
 		clearTimeout(L.timer);
+		closePush();
 		setStatus('standard');
 	}
 	function becomeLeader() {
@@ -305,9 +441,9 @@
 		headers() {
 			return { 'X-Realtime-Origin': origin };
 		},
-		/** Adapters of the push drivers (mode « Instant ») register here */
+		/** Adapters of the push drivers register here (their script is loaded by the tool when needed) */
 		registerDriver(code, adapter) {
-			if (code && adapter && typeof adapter.connect === 'function') {
+			if (code && adapter && typeof adapter.connect === 'function' && !adapters[code]) {
 				adapters[code] = adapter;
 			}
 		},
@@ -316,6 +452,8 @@
 	if (mode === 'standard' || !scope) {
 		return;
 	}
+	// Until the first answer: the mode « Instant » is « Fast » as long as the push service is not connected
+	L.status = mode === 'instant' ? 'fast' : mode;
 
 	if (channel) {
 		channel.onmessage = (ev) => {
@@ -333,6 +471,7 @@
 	}
 	['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, activity, { passive: true, capture: true }));
 	document.addEventListener('visibilitychange', activity);
+	window.addEventListener('pagehide', closePush);
 
 	if (channel && navigator.locks && navigator.locks.request) {
 		// Held until the tab is closed: the next tab in the queue becomes the leader

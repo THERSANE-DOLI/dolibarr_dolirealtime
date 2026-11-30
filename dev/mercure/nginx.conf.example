@@ -1,0 +1,27 @@
+# nginx in front of the Mercure hubs (127.0.0.1:3001): one name per customer, all to the same container, which
+# chooses the hub by the name. Never behind the proxy of Apache: each open stream would hold a thread of Apache.
+# Certificates: the ones of the server (certbot...), one per name or a wildcard *.rt.example.com.
+server {
+	listen 443 ssl;
+	http2 on;
+	server_name *.rt.example.com;
+	ssl_certificate     /etc/letsencrypt/live/rt.example.com/fullchain.pem;
+	ssl_certificate_key /etc/letsencrypt/live/rt.example.com/privkey.pem;
+
+	location /.well-known/mercure {
+		proxy_pass http://127.0.0.1:3001;
+		proxy_http_version 1.1;
+		proxy_set_header Connection "";
+		# The name chooses the hub of the customer
+		proxy_set_header Host $host;
+		proxy_set_header X-Forwarded-Proto https;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		# A stream stays open: no buffer, no cache, no short timeout
+		proxy_buffering off;
+		proxy_cache off;
+		proxy_read_timeout 24h;
+	}
+	location / {
+		return 404;
+	}
+}

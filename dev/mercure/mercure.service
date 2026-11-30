@@ -1,0 +1,30 @@
+# Mercure hubs of the real time service of Dolibarr, without Docker (same Caddyfile, same tenants/ as hub.sh).
+# Install: the binary of a release (https://github.com/dunglas/mercure/releases) in /usr/local/bin/mercure, the
+# Caddyfile of this folder in /etc/caddy/Caddyfile, an empty folder /etc/caddy/tenants (mode 700, owner mercure), a
+# system user « mercure » (useradd --system --home /var/lib/mercure --create-home mercure), then:
+#   cp mercure.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now mercure
+# Customers: MERCURE_TENANTS=/etc/caddy/tenants MERCURE_RELOAD="systemctl reload mercure" ./hub.sh add ...
+[Unit]
+Description=Mercure hubs (real time service of Dolibarr)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mercure
+Group=mercure
+Environment=XDG_DATA_HOME=/var/lib/mercure XDG_CONFIG_HOME=/var/lib/mercure
+# HTTP behind the proxy, on port 3001 (keep it out of reach from outside: firewall, or the proxy on the same server)
+Environment=MERCURE_HTTP_PORT=3001
+ExecStart=/usr/local/bin/mercure run --config /etc/caddy/Caddyfile --adapter caddyfile
+ExecReload=/usr/local/bin/mercure reload --config /etc/caddy/Caddyfile --adapter caddyfile
+Restart=on-failure
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/mercure
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

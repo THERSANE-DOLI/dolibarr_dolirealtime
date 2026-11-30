@@ -199,9 +199,8 @@ class DoliRealtimeTest extends TestCase
 		$out = DoliRealtimeEvent::since($this->db, $conf->entity, 1001, array('user/1001', 'rttest/board/7'), $start);
 		$this->assertFalse($out['reset']);
 		$this->assertCount(2, $out['events']);
-		$this->assertSame('user/1001', $out['events'][0]['topic']);
 		$this->assertSame(array('conv' => 5), $out['events'][0]['data']);
-		$this->assertSame('rttest/board/7', $out['events'][1]['topic']);
+		$this->assertSame('card', $out['events'][1]['type']);
 		// The number of the tab of another user is never given
 		$this->assertSame('', $out['events'][0]['origin']);
 		$this->assertSame(DoliRealtimeEvent::cursor($this->db), $out['last']);
