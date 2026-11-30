@@ -1,0 +1,179 @@
+<?php
+/* Copyright (C) 2026		John BOTELLA
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * \file    admin/setup.php
+ * \ingroup dolirealtime
+ * \brief   Setup page of the module Real time
+ */
+
+// Load Dolibarr environment
+$res = 0;
+// Try main.inc.php into web root known defined into CONTEXT_DOCUMENT_ROOT (not always defined)
+if (!$res && !empty($_SERVER["CONTEXT_DOCUMENT_ROOT"])) {
+	$res = @include str_replace("..", "", $_SERVER["CONTEXT_DOCUMENT_ROOT"])."/main.inc.php";
+}
+// Try main.inc.php into web root detected using web root calculated from SCRIPT_FILENAME
+$tmp = empty($_SERVER['SCRIPT_FILENAME']) ? '' : $_SERVER['SCRIPT_FILENAME'];
+$tmp2 = realpath(__FILE__);
+$i = strlen($tmp) - 1;
+$j = strlen($tmp2) - 1;
+while ($i > 0 && $j > 0 && isset($tmp[$i]) && isset($tmp2[$j]) && $tmp[$i] == $tmp2[$j]) {
+	$i--;
+	$j--;
+}
+if (!$res && $i > 0 && file_exists(substr($tmp, 0, ($i + 1))."/main.inc.php")) {
+	$res = @include substr($tmp, 0, ($i + 1))."/main.inc.php";
+}
+if (!$res && $i > 0 && file_exists(dirname(substr($tmp, 0, ($i + 1)))."/main.inc.php")) {
+	$res = @include dirname(substr($tmp, 0, ($i + 1)))."/main.inc.php";
+}
+// Try main.inc.php using relative path
+if (!$res && file_exists("../../main.inc.php")) {
+	$res = @include "../../main.inc.php";
+}
+if (!$res && file_exists("../../../main.inc.php")) {
+	$res = @include "../../../main.inc.php";
+}
+if (!$res) {
+	die("Include of main fails");
+}
+
+/**
+ * @var Conf $conf
+ * @var DoliDB $db
+ * @var HookManager $hookmanager
+ * @var Translate $langs
+ * @var User $user
+ */
+
+require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
+require_once DOL_DOCUMENT_ROOT.'/core/class/html.formsetup.class.php';
+require_once __DIR__.'/../lib/dolirealtime.lib.php';
+require_once __DIR__.'/../class/dolirealtime.class.php';
+
+$langs->loadLangs(array('admin', 'dolirealtime@dolirealtime'));
+
+$hookmanager->initHooks(array('dolirealtimesetup', 'globalsetup'));
+
+$action = GETPOST('action', 'aZ09');
+
+// Settings of the whole instance (load of the server): its administrator only
+if (!DoliRealtime::canSet($user)) {
+	accessforbidden();
+}
+
+$formSetup = new FormSetup($db);
+// Global settings: entity 0, whatever the entity of the administrator
+$formSetup->entity = 0;
+
+$formSetup->newItem('DoliRealtimeSetupService')->setAsTitle();
+$item = $formSetup->newItem('REALTIME_MODE')->setAsSelect(array(
+	'standard' => $langs->trans('DoliRealtimeModeStandard'),
+	'fast' => $langs->trans('DoliRealtimeModeFast'),
+));
+$item->nameText = $langs->trans('DoliRealtimeSetupMode');
+$item->helpText = $langs->trans('DoliRealtimeSetupModeHelp');
+$item->defaultFieldValue = 'standard';
+$item = $formSetup->newItem('REALTIME_INTERVAL');
+$item->nameText = $langs->trans('DoliRealtimeSetupInterval');
+$item->helpText = $langs->trans('DoliRealtimeSetupIntervalHelp');
+$item->fieldAttr = array('type' => 'number', 'min' => 3, 'max' => 60, 'class' => 'flat width75');
+$item->defaultFieldValue = '5';
+$item = $formSetup->newItem('REALTIME_IDLE');
+$item->nameText = $langs->trans('DoliRealtimeSetupIdle');
+$item->helpText = $langs->trans('DoliRealtimeSetupIdleHelp');
+$item->fieldAttr = array('type' => 'number', 'min' => 3, 'max' => 300, 'class' => 'flat width75');
+$item->defaultFieldValue = '60';
+
+
+/*
+ * Actions
+ */
+
+include DOL_DOCUMENT_ROOT.'/core/actions_setmoduleoptions.inc.php';
+
+if ($action == 'update') {
+	// Values out of range are brought back into it (the idle interval never quicker than the active one)
+	$rhythm = DoliRealtime::rhythm(GETPOSTINT('REALTIME_INTERVAL'), GETPOSTINT('REALTIME_IDLE'));
+	dolibarr_set_const($db, 'REALTIME_INTERVAL', (string) $rhythm['interval'], 'chaine', 0, '', 0);
+	dolibarr_set_const($db, 'REALTIME_IDLE', (string) $rhythm['idle'], 'chaine', 0, '', 0);
+	if (!in_array(getDolGlobalString('REALTIME_MODE'), DoliRealtime::MODES, true)) {
+		dolibarr_set_const($db, 'REALTIME_MODE', 'standard', 'chaine', 0, '', 0);
+	}
+}
+
+// The values in use are shown, the defaults too when nothing was saved yet
+$rhythm = DoliRealtime::rhythm();
+$formSetup->items['REALTIME_MODE']->fieldValue = DoliRealtime::mode();
+$formSetup->items['REALTIME_INTERVAL']->fieldValue = (string) $rhythm['interval'];
+$formSetup->items['REALTIME_IDLE']->fieldValue = (string) $rhythm['idle'];
+
+
+/*
+ * View
+ */
+
+$title = $langs->trans('DoliRealtimeSetup');
+llxHeader('', $title, '', '', 0, 0, '', '', '', 'mod-dolirealtime page-admin');
+
+$linkback = '<a href="'.DOL_URL_ROOT.'/admin/modules.php?restore_lastsearch_values=1">'.$langs->trans('BackToModuleList').'</a>';
+print load_fiche_titre($title, $linkback, 'title_setup');
+
+$head = dolirealtimeAdminPrepareHead();
+print dol_get_fiche_head($head, 'settings', $title, -1, 'fa-bolt_fas_#2f6fd6');
+
+if (isModEnabled('realtime')) {
+	// The core module of the same service is enabled: it does the job, this one does nothing any more
+	print '<div class="info">'.$langs->trans('DoliRealtimeCoreModuleActive').'</div>';
+}
+if (DoliRealtime::key() === '') {
+	print '<div class="error">'.$langs->trans('DoliRealtimeNoInstanceId').'</div>';
+}
+if ((int) DOL_VERSION < 24 && !isModEnabled('backportdolcontext')) {
+	print '<div class="error">'.$langs->trans('DoliRealtimeNeedsJsContext').'</div>';
+}
+
+print '<span class="opacitymedium">'.$langs->trans('DoliRealtimeSetupIntro').'</span><br><br>';
+
+if ($action == 'edit') {
+	print $formSetup->generateOutput(true);
+} else {
+	print $formSetup->generateOutput();
+	print '<div class="tabsAction"><a class="butAction" href="'.$_SERVER['PHP_SELF'].'?action=edit&token='.newToken().'">'.$langs->trans('Modify').'</a></div>';
+}
+
+// Load estimate: every user logged in during the last 7 days, active at the same time
+$rt = new DoliRealtime($db);
+$users = $rt->activeUsers();
+$estimate = DoliRealtime::estimate($users, $rhythm['interval']);
+$rows = $db->getRow("SELECT COUNT(rowid) AS n FROM ".$db->prefix()."realtime_event");
+
+print load_fiche_titre($langs->trans('DoliRealtimeSetupLoad'), '', '');
+print '<div class="div-table-responsive-no-min"><table class="noborder centpercent">';
+print '<tr class="liste_titre"><td>'.$langs->trans('Parameter').'</td><td>'.$langs->trans('Value').'</td></tr>';
+print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimeSetupUsers').'</td><td>'.$users.'</td></tr>';
+print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimeSetupCalls').'</td><td>'.$langs->trans('DoliRealtimeSetupCallsValue', price2num($estimate['calls']), $rhythm['interval']).'</td></tr>';
+print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimeSetupCpu').'</td><td>'.$langs->trans('DoliRealtimeSetupCpuValue', price2num($estimate['cpu']), DoliRealtime::LIGHT_MS).'</td></tr>';
+print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimeSetupJournal').'</td><td>'.(is_object($rows) ? (int) $rows->n : 0).'</td></tr>';
+print '</table></div>';
+print '<span class="opacitymedium small">'.$langs->trans('DoliRealtimeSetupLoadHelp').'</span>';
+
+print dol_get_fiche_end();
+
+llxFooter();
+$db->close();

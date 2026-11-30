@@ -1,0 +1,44 @@
+# Copyright (C) 2026 John BOTELLA
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+#
+# Module
+#
+ModuleDoliRealtimeName = Tiempo real
+ModuleDoliRealtimeDesc = Servicio de tiempo real común: los demás módulos muestran en pocos segundos lo que hacen sus compañeros
+Module141935Name = Tiempo real
+Module141935Desc = Servicio de tiempo real común: los demás módulos muestran en pocos segundos lo que hacen sus compañeros
+DoliRealtimeDescription = Servicio de tiempo real común: los demás módulos muestran en pocos segundos lo que hacen sus compañeros
+DoliRealtimeDescriptionLong = Un solo servicio para todos los módulos que deben mostrar enseguida lo que hacen los demás usuarios (quién está en una ficha, nuevos mensajes...). Una sola pestaña del navegador consulta el servidor para todas las demás, con una llamada ligera que no arranca Dolibarr. Solo circulan números, nunca un contenido.
+DoliRealtimeCronPurge = Tiempo real: purga del registro
+DoliRealtimeCronPurgeComment = Elimina los eventos de más de 24 horas
+DoliRealtimeCoreModuleActive = El tiempo real forma parte ahora de Dolibarr y su módulo está activado: este módulo puede desactivarse, sus ajustes se conservan.
+DoliRealtimeNeedsJsContext = Antes de Dolibarr 24, hay que activar primero el módulo BackportDolContext (aporta el contexto JavaScript que necesita el servicio).
+DoliRealtimeNoInstanceId = Esta instancia no tiene identificador único en conf.php ($dolibarr_main_instance_unique_id): no se puede dar ningún token a los navegadores, el servicio queda parado.
+DoliRealtimeDocumentation = Documentación
+#
+# Setup
+#
+DoliRealtimeSetup = Tiempo real
+DoliRealtimeSetupIntro = Ajustes de toda la instancia: fijan la carga del servidor. En modo Estándar, cada módulo conserva su actualización habitual.
+DoliRealtimeSetupService = Servicio
+DoliRealtimeSetupMode = Modo
+DoliRealtimeSetupModeHelp = Estándar: nada cambia, cada módulo se actualiza como antes. Rápido: una pestaña por navegador consulta el servidor cada pocos segundos, y los módulos que usan el servicio muestran los cambios casi al instante.
+DoliRealtimeModeStandard = Estándar
+DoliRealtimeModeFast = Rápido
+DoliRealtimeSetupInterval = Intervalo cuando el usuario está activo (segundos)
+DoliRealtimeSetupIntervalHelp = De 3 a 60 segundos. Cuanto más corto, antes aparecen los cambios y más llamadas recibe el servidor.
+DoliRealtimeSetupIdle = Intervalo tras 2 minutos sin actividad (segundos)
+DoliRealtimeSetupIdleHelp = Del intervalo activo a 300 segundos. Tras 30 minutos sin actividad, el navegador deja de consultar hasta la siguiente acción.
+DoliRealtimeSetupLoad = Carga del servidor
+DoliRealtimeSetupUsers = Usuarios conectados en los últimos 7 días
+DoliRealtimeSetupCalls = Llamadas ligeras si todos están activos
+DoliRealtimeSetupCallsValue = %s por segundo (una cada %s s por navegador)
+DoliRealtimeSetupCpu = Parte de un núcleo del procesador
+DoliRealtimeSetupCpuValue = unos %s %% (%s ms por llamada)
+DoliRealtimeSetupJournal = Eventos en el registro (conservados 24 horas)
+DoliRealtimeSetupLoadHelp = Estimación alta: en la práctica los usuarios no están todos activos a la vez, y los inactivos consultan con menos frecuencia.

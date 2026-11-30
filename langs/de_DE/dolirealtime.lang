@@ -1,0 +1,44 @@
+# Copyright (C) 2026 John BOTELLA
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+#
+# Module
+#
+ModuleDoliRealtimeName = Echtzeit
+ModuleDoliRealtimeDesc = Gemeinsamer Echtzeitdienst: die anderen Module zeigen in wenigen Sekunden, was Ihre Kollegen tun
+Module141935Name = Echtzeit
+Module141935Desc = Gemeinsamer Echtzeitdienst: die anderen Module zeigen in wenigen Sekunden, was Ihre Kollegen tun
+DoliRealtimeDescription = Gemeinsamer Echtzeitdienst: die anderen Module zeigen in wenigen Sekunden, was Ihre Kollegen tun
+DoliRealtimeDescriptionLong = Ein einziger Dienst für alle Module, die sofort zeigen müssen, was die anderen Benutzer tun (wer auf einer Karte ist, neue Nachrichten...). Ein einziger Browser-Tab fragt den Server für alle anderen ab, mit einem leichten Aufruf, der Dolibarr nicht startet. Es werden nur Nummern übertragen, nie ein Inhalt.
+DoliRealtimeCronPurge = Echtzeit: Bereinigung des Journals
+DoliRealtimeCronPurgeComment = Löscht die Ereignisse, die älter als 24 Stunden sind
+DoliRealtimeCoreModuleActive = Echtzeit ist jetzt Teil von Dolibarr und sein Modul ist aktiviert: dieses Modul kann deaktiviert werden, Ihre Einstellungen bleiben erhalten.
+DoliRealtimeNeedsJsContext = Vor Dolibarr 24 muss zuerst das Modul BackportDolContext aktiviert werden (es liefert den JavaScript-Kontext, den der Dienst braucht).
+DoliRealtimeNoInstanceId = Diese Instanz hat keine eindeutige Kennung in conf.php ($dolibarr_main_instance_unique_id): den Browsern kann kein Token gegeben werden, der Dienst bleibt aus.
+DoliRealtimeDocumentation = Dokumentation
+#
+# Setup
+#
+DoliRealtimeSetup = Echtzeit
+DoliRealtimeSetupIntro = Einstellungen der ganzen Instanz: sie bestimmen die Last des Servers. Im Modus Standard behält jedes Modul seine übliche Aktualisierung.
+DoliRealtimeSetupService = Dienst
+DoliRealtimeSetupMode = Modus
+DoliRealtimeSetupModeHelp = Standard: nichts ändert sich, jedes Modul aktualisiert sich wie bisher. Schnell: ein Tab pro Browser fragt den Server alle paar Sekunden ab, und die Module, die den Dienst nutzen, zeigen die Änderungen fast sofort.
+DoliRealtimeModeStandard = Standard
+DoliRealtimeModeFast = Schnell
+DoliRealtimeSetupInterval = Intervall, wenn der Benutzer aktiv ist (Sekunden)
+DoliRealtimeSetupIntervalHelp = Von 3 bis 60 Sekunden. Je kürzer, desto schneller erscheinen die Änderungen, desto mehr Aufrufe erhält der Server.
+DoliRealtimeSetupIdle = Intervall nach 2 Minuten ohne Aktivität (Sekunden)
+DoliRealtimeSetupIdleHelp = Vom aktiven Intervall bis 300 Sekunden. Nach 30 Minuten ohne Aktivität fragt der Browser bis zur nächsten Aktion nicht mehr ab.
+DoliRealtimeSetupLoad = Last des Servers
+DoliRealtimeSetupUsers = In den letzten 7 Tagen angemeldete Benutzer
+DoliRealtimeSetupCalls = Leichte Aufrufe, wenn alle aktiv sind
+DoliRealtimeSetupCallsValue = %s pro Sekunde (einer alle %s s pro Browser)
+DoliRealtimeSetupCpu = Anteil eines Prozessorkerns
+DoliRealtimeSetupCpuValue = etwa %s %% (%s ms pro Aufruf)
+DoliRealtimeSetupJournal = Ereignisse im Journal (24 Stunden aufbewahrt)
+DoliRealtimeSetupLoadHelp = Obere Schätzung: in der Praxis sind nicht alle Benutzer gleichzeitig aktiv, und die inaktiven fragen seltener ab.
