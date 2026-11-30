@@ -27,6 +27,15 @@ Los módulos que las usan (por ejemplo una mensajería) pueden avisar a un usuar
 - El servidor debe poder llegar a estos servicios en HTTPS saliente. El botón **Enviar una notificación a este navegador** de la configuración lo comprueba.
 - El sitio debe estar en HTTPS (salvo `localhost`).
 
+## Dispositivos de confianza (teléfonos)
+
+Un módulo puede dejar un teléfono conectado **solo a él**, sin sesión de Dolibarr (DoliTalk, por ejemplo).
+
+- Emparejamiento por código QR de un solo uso (5 minutos), **aceptado en el ordenador** del usuario; solo se conecta el teléfono que lo pidió.
+- El teléfono recibe un token limitado al módulo: su cookie solo se envía a las páginas de ese módulo, nunca al resto de Dolibarr. Una ficha pide la conexión habitual.
+- En cada llamada: cuenta activa, fechas de validez, entidad, permiso del módulo, contraseña sin cambios, « desconectar todas las sesiones » respetado. El token cambia con regularidad; un token antiguo reutilizado desconecta todos los dispositivos del usuario.
+- Duración ajustable (30 días sin uso por defecto, 180 días como máximo, o desactivado). La configuración lista los dispositivos de la entidad y permite quitarlos.
+
 ## Seguridad
 
 - Solo circulan números (de usuario, de ficha, de mensaje), nunca un texto, un nombre o una dirección. El módulo rechaza cualquier otro contenido.

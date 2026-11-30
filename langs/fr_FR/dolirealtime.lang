@@ -98,3 +98,17 @@ DoliRealtimeWebPushDenied = Notifications refusées par le navigateur pour ce si
 DoliRealtimeWebPushSent = Acceptée par %s : la notification doit s'afficher dans quelques secondes.
 DoliRealtimeWebPushRefused = Refusée par %s (réponse %s) : voir le journal de Dolibarr. Réponse 0 : le serveur ne le joint pas.
 DoliRealtimeWebPushError = Erreur : %s
+
+# Trusted devices (lot RT6b)
+DoliRealtimeDevices = Appareils de confiance (téléphones)
+DoliRealtimeDevicesIntro = Un téléphone appairé par QR code (accepté sur l'ordinateur de l'utilisateur) ouvre UN module, jamais le reste de Dolibarr : pas de session Dolibarr, un jeton limité au module, vérifié à chaque appel. Un lien vers une fiche demande la connexion normale.
+DoliRealtimeDevicesDays = Un appareil tombe après, sans usage
+DoliRealtimeDevicesDaysN = %s jours
+DoliRealtimeDevicesOff = Appareils de confiance désactivés
+DoliRealtimeDevicesDaysHelp = 180 jours au plus après l'appairage, quel que soit l'usage. Un appareil tombe aussi au changement de mot de passe, à la désactivation du compte, au retrait du droit du module, ou par « déconnecter toutes les sessions ». Désactivé : tous les appareils refusés aussitôt.
+DoliRealtimeDevicesModule = Module
+DoliRealtimeDevicesName = Appareil
+DoliRealtimeDevicesLastUse = Dernier usage
+DoliRealtimeDevicesNone = Aucun appareil de confiance.
+DoliRealtimeDevicesRevoke = Déconnecter cet appareil
+DoliRealtimeDevicesRevoked = Appareil déconnecté.

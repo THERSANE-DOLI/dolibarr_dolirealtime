@@ -21,11 +21,22 @@ classes `DoliRealtime*`, constant `MAIN_MODULE_DOLIREALTIME`), shared contract:
 
 - `module_parts['realtime']` pointing to `lib/realtime_api.lib.php`, with the functions `realtimeIsActive()`,
   `realtimePublish()`, `realtimeSignal()`, `realtimeClientConfig()`, and for Web Push `realtimeWebPushAvailable()`,
-  `realtimeWebPushSend()`;
+  `realtimeWebPushSend()`, and for the trusted devices `realtimeDevices()` (class `DoliRealtimeDevice`: `login()`,
+  `pairStart()`, `pairState()`, `pairAnswer()`, `pairRequest()`, `pairClaim()`, `listing()`, `revoke*()`);
 - the JS tools `Dolibarr.tools.realtime` and `Dolibarr.tools.webpush`, the context vars `realtime.*` and `webpush.*`;
 - the hooks `realtimeTopics` and `realtimePushDrivers` (context `realtime`);
 - the settings `REALTIME_*` (Web Push: `REALTIME_WEBPUSH_PUBLIC`, `REALTIME_WEBPUSH_PRIVATE` encrypted), the tables
-  `llx_realtime_event` and `llx_realtime_webpush_sub`.
+  `llx_realtime_event`, `llx_realtime_webpush_sub`, `llx_realtime_device` and `llx_realtime_pairing`.
+
+## Trusted devices for a module
+
+A phone paired by QR code opens one module without any session of Dolibarr (the rules are written at the top of
+`class/dolirealtimedevice.class.php`). The module: reads the cookie BEFORE main.inc.php
+(`DoliRealtimeDevice::readCookie()`: entity in `DOLENTITY`, `NOLOGIN`, `NOSESSION`) in its few entry files only,
+calls `realtimeDevices()->login('mymodule', $rightCallback)` right after, sends back `->newCookie` with
+`DoliRealtimeDevice::sendCookie()` (path = its folder), and on every write checks `DoliRealtimeDevice::sameOrigin()`
+plus a header of its own instead of the CSRF token. Pairing runs on the computer (session) with `pairStart()`,
+`pairState()`, `pairAnswer()`, and on the phone with `pairRequest()` and `pairClaim()`.
 
 ## Web Push for a module
 

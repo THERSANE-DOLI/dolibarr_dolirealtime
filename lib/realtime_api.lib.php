@@ -35,6 +35,7 @@
 
 require_once __DIR__.'/../class/dolirealtime.class.php';
 require_once __DIR__.'/../class/dolirealtimewebpush.class.php';
+require_once __DIR__.'/../class/dolirealtimedevice.class.php';
 
 if (!function_exists('realtimeIsActive')) {
 	/**
@@ -137,5 +138,28 @@ if (!function_exists('realtimeWebPushSend')) {
 		$wp = new DoliRealtimeWebPush($db);
 
 		return $wp->send($module, $userIds, $payload, $options);
+	}
+}
+
+// ---------- Trusted devices (lot RT6b): a phone that opens one module without any session of Dolibarr ----------
+
+if (!function_exists('realtimeDevices')) {
+	/**
+	 * The trusted devices of the brick. A module calls, in its entry files and only when there is no session:
+	 *
+	 *   $cookie = DoliRealtimeDevice::readCookie('mymodule');        // before main.inc.php: entity (DOLENTITY), NOLOGIN
+	 *   $u = realtimeDevices()->login('mymodule', function ($u) { return <right of the module>; });
+	 *
+	 * then sends DoliRealtimeDevice::sendCookie() when ->newCookie is set, checks sameOrigin() and its own header on
+	 * every write. Pairing: pairStart() / pairState() / pairAnswer() on the computer (session), pairRequest() /
+	 * pairClaim() on the phone. See the rules in class/dolirealtimedevice.class.php.
+	 *
+	 * @return DoliRealtimeDevice
+	 */
+	function realtimeDevices()
+	{
+		global $db;
+
+		return new DoliRealtimeDevice($db);
 	}
 }

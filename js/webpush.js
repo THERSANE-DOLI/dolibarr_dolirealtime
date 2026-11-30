@@ -36,6 +36,11 @@
 	const url = String(ctx('url', ''));
 	const key = String(ctx('key', ''));
 	let token = String(ctx('token', ''));
+	// A page without session (trusted device of a module, lot RT6b): the calls go to the module, its actions prefixed,
+	// with its header instead of a CSRF token
+	const prefix = String(ctx('prefix', ''));
+	const header = String(ctx('header', ''));
+	const headers = () => (header ? { [header]: '1' } : {});
 
 	function keyBytes(b64) {
 		const pad = '='.repeat((4 - b64.length % 4) % 4);
@@ -43,10 +48,10 @@
 		return Uint8Array.from(raw, c => c.charCodeAt(0));
 	}
 	async function post(action, params, retried) {
-		const body = new URLSearchParams(Object.assign({ action, token }, params));
-		const resp = await fetch(url, { method: 'POST', credentials: 'same-origin', body });
+		const body = new URLSearchParams(Object.assign({ action: prefix + action }, token ? { token } : {}, params));
+		const resp = await fetch(url, { method: 'POST', credentials: 'same-origin', body, headers: headers() });
 		const r = await resp.json().catch(() => ({ error: 'network' }));
-		if (resp.status === 403 && r.error === 'bad_token' && !retried) {
+		if (resp.status === 403 && r.error === 'bad_token' && !retried && !header) {
 			const tk = await fetch(url + '?action=token', { credentials: 'same-origin', cache: 'no-store' }).then(x => x.json()).catch(() => ({}));
 			if (tk.token) {
 				token = tk.token;
@@ -111,7 +116,7 @@
 			if (!sub) {
 				return { subscribed: false, module: '', params: null, permission };
 			}
-			const r = await fetch(url + '?' + new URLSearchParams({ action: 'state', endpoint: sub.endpoint }), { credentials: 'same-origin', cache: 'no-store' }).then(x => x.json()).catch(() => ({}));
+			const r = await fetch(url + '?' + new URLSearchParams({ action: prefix + 'state', endpoint: sub.endpoint }), { credentials: 'same-origin', cache: 'no-store', headers: headers() }).then(x => x.json()).catch(() => ({}));
 			return { subscribed: !!r.subscribed, module: r.module || '', params: r.params || null, permission };
 		},
 		/** A notification of test to this browser only: {sent, answers: [{status, endpoint (host)}]} */

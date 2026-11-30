@@ -27,6 +27,15 @@ Module, die sie nutzen (zum Beispiel ein Nachrichtendienst), können einen Benut
 - Der Server muss diese Dienste per ausgehendem HTTPS erreichen. Die Schaltfläche **Eine Benachrichtigung an diesen Browser senden** der Einrichtung prüft es.
 - Die Seite muss in HTTPS sein (außer `localhost`).
 
+## Vertrauenswürdige Geräte (Telefone)
+
+Ein Modul kann ein Telefon **nur mit sich** verbunden lassen, ohne Sitzung von Dolibarr (zum Beispiel DoliTalk).
+
+- Kopplung per einmal gültigem QR-Code (5 Minuten), **auf dem Computer** des Benutzers bestätigt; nur das anfragende Telefon wird verbunden.
+- Das Telefon erhält ein auf das Modul beschränktes Token: sein Cookie wird nur an die Seiten dieses Moduls gesendet, nie an den Rest von Dolibarr. Eine Karte verlangt die übliche Anmeldung.
+- Bei jedem Aufruf: Konto aktiv, Gültigkeitsdaten, Entität, Recht des Moduls, Passwort unverändert, « alle Sitzungen trennen » beachtet. Das Token wechselt regelmäßig; ein wiederverwendetes altes Token trennt alle Geräte des Benutzers.
+- Dauer einstellbar (standardmäßig 30 Tage ohne Nutzung, höchstens 180 Tage, oder aus). Die Einrichtung listet die Geräte der Entität und entfernt sie.
+
 ## Sicherheit
 
 - Es werden nur Nummern übertragen (Benutzer-, Karten- oder Nachrichtennummern), nie ein Text, ein Name oder eine Adresse. Das Modul lehnt jeden anderen Inhalt ab.

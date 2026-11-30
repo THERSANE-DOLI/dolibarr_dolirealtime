@@ -127,6 +127,20 @@ if ($action == 'update') {
 	DoliRealtimePush::reset();
 }
 
+// Trusted devices (lot RT6b): duration (0 = off, every device refused at once), removal by the administrator
+if ($action == 'savedevices') {
+	$days = GETPOSTINT('device_days');
+	dolibarr_set_const($db, 'REALTIME_DEVICE_DAYS', (string) (in_array($days, array(0, 7, 30, 90), true) ? $days : 30), 'chaine', 0, '', 0);
+}
+if ($action == 'revokedevice' && GETPOSTINT('device') > 0) {
+	require_once __DIR__.'/../class/dolirealtimedevice.class.php';
+	$devices = new DoliRealtimeDevice($db);
+	$row = $db->getRow("SELECT rowid FROM ".$db->prefix()."realtime_device WHERE rowid = ".GETPOSTINT('device')." AND entity = ".((int) $conf->entity));
+	if (is_object($row) && $devices->revoke((int) $row->rowid, 'admin')) {
+		setEventMessages($langs->trans('DoliRealtimeDevicesRevoked'), null, 'mesgs');
+	}
+}
+
 // Push service: its settings, its test (POST with the token of the form, checked by main.inc.php)
 $pushTest = null;
 if ($action == 'savepush') {
@@ -298,6 +312,35 @@ print '<button type="button" class="button smallpaddingimp"'.($wpOk ? '' : ' dis
 print '<span class="opacitymedium small">'.$langs->trans('DoliRealtimeWebPushTestHelp').'</span>';
 print '</td></tr>';
 print '</table></div>';
+// Trusted devices (lot RT6b): duration, and the devices of the entity, removed by the administrator
+require_once __DIR__.'/../class/dolirealtimedevice.class.php';
+print '<br><br>';
+print load_fiche_titre($langs->trans('DoliRealtimeDevices'), '', '');
+print '<span class="opacitymedium">'.$langs->trans('DoliRealtimeDevicesIntro').'</span><br><br>';
+print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'">';
+print '<input type="hidden" name="token" value="'.newToken().'"><input type="hidden" name="action" value="savedevices">';
+print '<div class="div-table-responsive-no-min"><table class="noborder centpercent">';
+print '<tr class="liste_titre"><td>'.$langs->trans('Parameter').'</td><td>'.$langs->trans('Value').'</td></tr>';
+print '<tr class="oddeven"><td class="titlefieldcreate">'.$langs->trans('DoliRealtimeDevicesDays').'</td><td><select name="device_days" class="flat">';
+foreach (array(0, 7, 30, 90) as $dd) {
+	print '<option value="'.$dd.'"'.(DoliRealtimeDevice::days() === $dd ? ' selected' : '').'>'.($dd ? $langs->trans('DoliRealtimeDevicesDaysN', $dd) : $langs->trans('DoliRealtimeDevicesOff')).'</option>';
+}
+print '</select> <input type="submit" class="button smallpaddingimp" value="'.$langs->trans('Save').'"><br><span class="opacitymedium small">'.$langs->trans('DoliRealtimeDevicesDaysHelp').'</span></td></tr>';
+print '</table></div></form>';
+$devList = (new DoliRealtimeDevice($db))->listing(0);
+print '<div class="div-table-responsive-no-min"><table class="noborder centpercent">';
+print '<tr class="liste_titre"><td>'.$langs->trans('User').'</td><td>'.$langs->trans('DoliRealtimeDevicesModule').'</td><td>'.$langs->trans('DoliRealtimeDevicesName').'</td><td>'.$langs->trans('DoliRealtimeDevicesLastUse').'</td><td></td></tr>';
+if (!$devList) {
+	print '<tr class="oddeven"><td colspan="5"><span class="opacitymedium">'.$langs->trans('DoliRealtimeDevicesNone').'</span></td></tr>';
+}
+foreach ($devList as $dv) {
+	$du = new User($db);
+	$du->fetch($dv['user']);
+	print '<tr class="oddeven"><td>'.$du->getNomUrl(-1).'</td><td>'.dol_escape_htmltag($dv['module']).'</td><td>'.dol_escape_htmltag($dv['label']).'</td><td>'.dol_print_date($dv['used'], 'dayhour').' <span class="opacitymedium">'.dol_escape_htmltag($dv['ip']).'</span></td>';
+	print '<td class="right"><a class="reposition" href="'.$_SERVER['PHP_SELF'].'?action=revokedevice&device='.$dv['id'].'&token='.newToken().'">'.img_picto($langs->trans('DoliRealtimeDevicesRevoke'), 'delete').'</a></td></tr>';
+}
+print '</table></div>';
+
 $wpJs = dol_buildpath('/dolirealtime/js/webpush-admin.js', 0);
 print '<script nonce="'.getNonce().'" defer src="'.dol_buildpath('/dolirealtime/js/webpush-admin.js', 1).'?v='.((int) @filemtime($wpJs)).'"></script>';
 

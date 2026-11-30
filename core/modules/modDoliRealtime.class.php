@@ -50,7 +50,7 @@ class modDoliRealtime extends DolibarrModules
 		$this->descriptionlong = "DoliRealtimeDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '1.2.0';
+		$this->version = '1.3.0';
 		$this->url_last_version = 'https://s.thersane.fr/module-version/'.strtolower($this->name).'_'.$this->numero.'.txt';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-bolt_fas_#2f6fd6';

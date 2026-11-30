@@ -27,6 +27,15 @@ The modules that use it (a messaging, for example) can notify a user **with Doli
 - The server must reach these services in outgoing HTTPS. The button **Send a notification to this browser** of the setup checks it.
 - The site must be in HTTPS (except `localhost`).
 
+## Trusted devices (phones)
+
+A module may let a phone stay connected **to it only**, without any session of Dolibarr (DoliTalk, for example).
+
+- Pairing by a QR code of one use (5 minutes), **accepted on the computer** of the user; only the phone that asked is connected.
+- The phone gets a token limited to the module: its cookie is only sent to the pages of that module, never to the rest of Dolibarr. A card asks for the usual login.
+- At every call: account enabled, validity dates, entity, right of the module, password unchanged, « disconnect all sessions » respected. The token changes regularly; an old token used again disconnects every device of the user.
+- Duration set by the administrator (30 days without use by default, 180 days at most, or off). The setup lists the devices of the entity and removes them.
+
 ## Security
 
 - Only numbers travel (user, card or message numbers), never a text, a name or an address. The module refuses any other content.

@@ -1,5 +1,12 @@
 # CHANGELOG REAL TIME FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 1.3
+
+- NEW : Trusted devices, a phone that opens one module without any session of Dolibarr - 1.3.0 (reactivate: tables)
+  - Pairing by QR code of one use, accepted on the computer; token limited to the module, replaced when used
+  - Every call checks the account as the login does; stolen token detected, every device of the user revoked
+  - Setup: duration (30 days without use, 180 at most, or off), devices of the entity, removal
+
 ## 1.2
 
 - NEW : Web Push, notifications of the system with the page closed - 1.2.0 (reactivate the module: keys, table)
