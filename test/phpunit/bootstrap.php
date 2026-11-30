@@ -76,3 +76,4 @@ $conf->dolirealtime = new stdClass();
 $conf->dolirealtime->enabled = 1;
 
 require_once dirname(__DIR__, 2).'/lib/realtime_api.lib.php';
+require_once dirname(__DIR__, 2).'/class/dolirealtimewebpush.class.php';

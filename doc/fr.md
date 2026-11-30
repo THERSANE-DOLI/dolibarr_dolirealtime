@@ -18,6 +18,15 @@ Le rythme suit l'activité. L'intervalle actif s'applique tant que l'utilisateur
 
 Un serveur peut servir plusieurs clients : chacun a son propre hub, avec ses propres clés. Un jeton d'un client est refusé par le hub d'un autre. L'exploitant du serveur voit des numéros et des heures, jamais de contenu.
 
+## Notifications système (Web Push)
+
+Les modules qui s'en servent (par exemple une messagerie) peuvent prévenir un utilisateur **Dolibarr fermé**, sur son ordinateur ou son téléphone, par le service de notification de son navigateur (Google pour Chrome et Android, Apple pour Safari et iPhone, Mozilla pour Firefox).
+
+- Aucun compte à créer : les clés de l'instance sont créées à l'activation du module, une fois pour toutes.
+- Le contenu est **chiffré pour le navigateur** : le service de notification voit seulement qu'une notification passe. C'est la seule exception à la règle « seulement des numéros » ci-dessous : chaque module dit ce qu'il envoie et laisse le choix à l'utilisateur.
+- Le serveur doit pouvoir joindre ces services en HTTPS sortant. Le bouton **Envoyer une notification à ce navigateur** de la configuration le vérifie.
+- Le site doit être en HTTPS (sauf `localhost`).
+
 ## Sécurité
 
 - Seuls des numéros circulent (numéro d'utilisateur, de fiche, de message), jamais un texte, un nom ou une adresse. Le module refuse tout autre contenu.

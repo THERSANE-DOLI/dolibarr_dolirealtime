@@ -18,6 +18,15 @@ El ritmo sigue la actividad. El intervalo activo se aplica mientras el usuario t
 
 Un servidor puede atender a varios clientes: cada uno tiene su propio hub, con sus propias claves. Un token de un cliente es rechazado por el hub de otro. El operador del servidor ve números y horas, nunca un contenido.
 
+## Notificaciones del sistema (Web Push)
+
+Los módulos que las usan (por ejemplo una mensajería) pueden avisar a un usuario **con Dolibarr cerrado**, en su ordenador o su teléfono, mediante el servicio push de su navegador (Google para Chrome y Android, Apple para Safari y iPhone, Mozilla para Firefox).
+
+- Ninguna cuenta que crear: las claves de la instancia se crean al activar el módulo, de una vez por todas.
+- El contenido está **cifrado para el navegador**: el servicio push solo ve que pasa una notificación. Es la única excepción a la regla « solo números » de abajo: cada módulo dice lo que envía y deja la elección al usuario.
+- El servidor debe poder llegar a estos servicios en HTTPS saliente. El botón **Enviar una notificación a este navegador** de la configuración lo comprueba.
+- El sitio debe estar en HTTPS (salvo `localhost`).
+
 ## Seguridad
 
 - Solo circulan números (de usuario, de ficha, de mensaje), nunca un texto, un nombre o una dirección. El módulo rechaza cualquier otro contenido.

@@ -18,6 +18,15 @@ The rhythm follows the activity. The active interval applies while the user work
 
 One server can serve several customers: each one has its own hub, with its own keys. A token of a customer is refused by the hub of another one. The operator of the server sees numbers and times, never a content.
 
+## Notifications of the system (Web Push)
+
+The modules that use it (a messaging, for example) can notify a user **with Dolibarr closed**, on their computer or phone, through the push service of their browser (Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox).
+
+- No account to create: the keys of the instance are made when the module is enabled, once and for all.
+- The content is **encrypted for the browser**: the push service only sees that a notification passes. It is the one exception to the rule « numbers only » below: each module says what it sends and leaves the choice to the user.
+- The server must reach these services in outgoing HTTPS. The button **Send a notification to this browser** of the setup checks it.
+- The site must be in HTTPS (except `localhost`).
+
 ## Security
 
 - Only numbers travel (user, card or message numbers), never a text, a name or an address. The module refuses any other content.

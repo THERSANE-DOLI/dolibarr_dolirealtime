@@ -20,10 +20,28 @@ rename. Until then both can be installed together without conflict: distinct ide
 classes `DoliRealtime*`, constant `MAIN_MODULE_DOLIREALTIME`), shared contract:
 
 - `module_parts['realtime']` pointing to `lib/realtime_api.lib.php`, with the functions `realtimeIsActive()`,
-  `realtimePublish()`, `realtimeSignal()`, `realtimeClientConfig()`;
-- the JS tool `Dolibarr.tools.realtime` and the context vars `realtime.*`;
+  `realtimePublish()`, `realtimeSignal()`, `realtimeClientConfig()`, and for Web Push `realtimeWebPushAvailable()`,
+  `realtimeWebPushSend()`;
+- the JS tools `Dolibarr.tools.realtime` and `Dolibarr.tools.webpush`, the context vars `realtime.*` and `webpush.*`;
 - the hooks `realtimeTopics` and `realtimePushDrivers` (context `realtime`);
-- the settings `REALTIME_*` and the table `llx_realtime_event`.
+- the settings `REALTIME_*` (Web Push: `REALTIME_WEBPUSH_PUBLIC`, `REALTIME_WEBPUSH_PRIVATE` encrypted), the tables
+  `llx_realtime_event` and `llx_realtime_webpush_sub`.
+
+## Web Push for a module
+
+Notifications of the system with the page closed, sent by the instance itself (VAPID keys made at the activation,
+content encrypted for each browser by `aes128gcm`, RFC 8291), without any library or account.
+
+1. The service worker of the module imports the handler: `importScripts(<Dolibarr.tools.webpush.workerScript>)`
+   (it shows `title`, `body`, `tag`, opens `url` on a click, puts `count` on the icon).
+2. A click of the user subscribes this browser for the module:
+   `await Dolibarr.tools.webpush.subscribe(registration, 'mymodule', {settings of this device})`; `state()`,
+   `unsubscribe()` and `test()` too.
+3. The server sends, after its own checks of rights:
+   `realtimeWebPushSend('mymodule', $userIds, array('title' => ..., 'body' => ..., 'tag' => ..., 'url' => ...),
+   array('topic' => ..., 'filter' => function ($sub) { /* $sub->params: settings of this device */ }))`.
+
+Answers 404 / 410 of a push service remove the subscription; other failures are counted, removed after 10.
 
 When the core module `realtime` is enabled, this module does nothing any more and its activation is refused.
 

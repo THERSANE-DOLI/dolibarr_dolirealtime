@@ -18,6 +18,15 @@ Der Rhythmus folgt der Aktivität. Das aktive Intervall gilt, solange der Benutz
 
 Ein Server kann mehrere Kunden bedienen: jeder hat seinen eigenen Hub mit eigenen Schlüsseln. Ein Token eines Kunden wird vom Hub eines anderen abgelehnt. Der Betreiber des Servers sieht Nummern und Uhrzeiten, nie einen Inhalt.
 
+## Systembenachrichtigungen (Web Push)
+
+Module, die sie nutzen (zum Beispiel ein Nachrichtendienst), können einen Benutzer **bei geschlossenem Dolibarr** benachrichtigen, auf Computer oder Telefon, über den Push-Dienst seines Browsers (Google für Chrome und Android, Apple für Safari und iPhone, Mozilla für Firefox).
+
+- Kein Konto nötig: die Schlüssel der Instanz werden beim Aktivieren des Moduls einmalig erstellt.
+- Der Inhalt ist **für den Browser verschlüsselt**: der Push-Dienst sieht nur, dass eine Benachrichtigung durchgeht. Das ist die einzige Ausnahme von der Regel « nur Nummern » unten: jedes Modul sagt, was es sendet, und überlässt dem Benutzer die Wahl.
+- Der Server muss diese Dienste per ausgehendem HTTPS erreichen. Die Schaltfläche **Eine Benachrichtigung an diesen Browser senden** der Einrichtung prüft es.
+- Die Seite muss in HTTPS sein (außer `localhost`).
+
 ## Sicherheit
 
 - Es werden nur Nummern übertragen (Benutzer-, Karten- oder Nachrichtennummern), nie ein Text, ein Name oder eine Adresse. Das Modul lehnt jeden anderen Inhalt ab.

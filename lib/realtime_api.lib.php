@@ -34,6 +34,7 @@
  */
 
 require_once __DIR__.'/../class/dolirealtime.class.php';
+require_once __DIR__.'/../class/dolirealtimewebpush.class.php';
 
 if (!function_exists('realtimeIsActive')) {
 	/**
@@ -99,5 +100,42 @@ if (!function_exists('realtimeClientConfig')) {
 		$rt = new DoliRealtime($db);
 
 		return $rt->clientConfig($user);
+	}
+}
+
+// ---------- Web Push (lot RT6a): notifications of the system, the page or the application being closed ----------
+
+if (!function_exists('realtimeWebPushAvailable')) {
+	/**
+	 * @return bool Web Push can be used on this instance (keys made, openssl and curl in PHP). Independent of the mode
+	 *              of the real time service.
+	 */
+	function realtimeWebPushAvailable()
+	{
+		return DoliRealtimeWebPush::available();
+	}
+}
+
+if (!function_exists('realtimeWebPushSend')) {
+	/**
+	 * Send a notification to the browsers subscribed by some users for a module. The content is encrypted for each
+	 * browser (the push service of Google, Apple or Mozilla never reads it).
+	 *
+	 * @param string              $module  Code of the module (the one given by the browser when it subscribed)
+	 * @param int[]               $userIds Users (the module checks their rights before)
+	 * @param array<string,mixed> $payload For the service worker of the module, read by js/webpush-sw.js: title, body,
+	 *                                     tag (one notification per tag), url (opened by a click), count (number on
+	 *                                     the icon), icon, renotify
+	 * @param array<string,mixed> $options ttl (seconds), urgency, topic, filter (callable on each subscription: its
+	 *                                     params, the settings of the module for this device)
+	 * @return int                         Notifications accepted by the push services, < 0 on error
+	 */
+	function realtimeWebPushSend($module, array $userIds, array $payload, array $options = array())
+	{
+		global $db;
+
+		$wp = new DoliRealtimeWebPush($db);
+
+		return $wp->send($module, $userIds, $payload, $options);
 	}
 }

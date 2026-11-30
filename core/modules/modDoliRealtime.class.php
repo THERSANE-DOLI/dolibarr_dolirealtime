@@ -50,7 +50,7 @@ class modDoliRealtime extends DolibarrModules
 		$this->descriptionlong = "DoliRealtimeDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '1.1.0';
+		$this->version = '1.2.0';
 		$this->url_last_version = 'https://s.thersane.fr/module-version/'.strtolower($this->name).'_'.$this->numero.'.txt';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-bolt_fas_#2f6fd6';
@@ -156,6 +156,14 @@ class modDoliRealtime extends DolibarrModules
 				$this->error = $this->db->lasterror();
 				return -1;
 			}
+		}
+
+		// Keys of Web Push (lot RT6a): made once, never made again (every subscription of every browser is bound to them)
+		require_once __DIR__.'/../../class/dolirealtimewebpush.class.php';
+		$webpush = new DoliRealtimeWebPush($this->db);
+		if ($webpush->ensureKeys() < 0) {
+			$this->error = 'Web Push: '.$webpush->error;
+			dol_syslog(__METHOD__.' '.$this->error, LOG_WARNING);
 		}
 
 		return $this->_init(array(), $options);

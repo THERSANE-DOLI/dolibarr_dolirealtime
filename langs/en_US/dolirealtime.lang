@@ -79,3 +79,22 @@ DoliRealtimePushTooLong = %s: 255 characters at most
 DoliRealtimePushNeedsHttps = %s: an https address (the browsers receive their token with it; http only for the computer itself)
 DoliRealtimePushKeysAgain = %s: the address of the service changed, type its keys again (the saved ones are not sent to another service)
 DoliRealtimePushTest = Test
+
+# Web Push (lot RT6a)
+DoliRealtimeWebPush = Notifications of the system (Web Push)
+DoliRealtimeWebPushIntro = Modules may notify a user even when Dolibarr is closed, on their computer or phone, through the push service of their browser (Google, Apple or Mozilla). No account is needed; the content is encrypted for the browser, the push service only sees that a notification passes. The server must reach these services in HTTPS.
+DoliRealtimeWebPushState = State
+DoliRealtimeWebPushReady = Ready (keys of the instance made)
+DoliRealtimeWebPushMissing = Not available: disable and enable the module to make the keys (PHP needs openssl and curl)
+DoliRealtimeWebPushSubscriptions = Browsers subscribed, by module
+DoliRealtimeWebPushTest = Test
+DoliRealtimeWebPushTestButton = Send a notification to this browser
+DoliRealtimeWebPushTestHelp = The browser asks for your permission the first time. Needs HTTPS (or localhost).
+DoliRealtimeWebPushTestTitle = Dolibarr
+DoliRealtimeWebPushTestBody = The notifications of the system work on this browser.
+DoliRealtimeWebPushUnsupported = This browser cannot receive Web Push (or the page is not in HTTPS).
+DoliRealtimeWebPushTesting = Sending...
+DoliRealtimeWebPushDenied = Notifications refused by the browser for this site.
+DoliRealtimeWebPushSent = Accepted by %s: the notification should show in a few seconds.
+DoliRealtimeWebPushRefused = Refused by %s (answer %s): see the log of Dolibarr. Answer 0: the server cannot reach it.
+DoliRealtimeWebPushError = Error: %s

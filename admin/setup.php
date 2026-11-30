@@ -272,6 +272,35 @@ if ($driver) {
 }
 print '<span class="opacitymedium small">'.$langs->trans('DoliRealtimeSetupPushGuide').'</span>';
 
+// Web Push (lot RT6a): state of the instance, subscriptions, and a test on this browser
+require_once __DIR__.'/../class/dolirealtimewebpush.class.php';
+print '<br><br>';
+print load_fiche_titre($langs->trans('DoliRealtimeWebPush'), '', '');
+print '<span class="opacitymedium">'.$langs->trans('DoliRealtimeWebPushIntro').'</span><br><br>';
+$wpOk = DoliRealtimeWebPush::available();
+$wpSubs = $db->getRows("SELECT module, COUNT(rowid) AS n FROM ".$db->prefix()."realtime_webpush_sub WHERE entity = ".((int) $conf->entity)." GROUP BY module ORDER BY module LIMIT 100");
+$wpList = array();
+foreach (is_array($wpSubs) ? $wpSubs : array() as $r) {
+	$wpList[] = dol_escape_htmltag($r->module).' : '.((int) $r->n);
+}
+print '<div class="div-table-responsive-no-min"><table class="noborder centpercent">';
+print '<tr class="liste_titre"><td>'.$langs->trans('Parameter').'</td><td>'.$langs->trans('Value').'</td></tr>';
+print '<tr class="oddeven"><td class="titlefieldcreate">'.$langs->trans('DoliRealtimeWebPushState').'</td><td>'.($wpOk ? img_picto('', 'tick').' '.$langs->trans('DoliRealtimeWebPushReady') : img_warning().' '.$langs->trans('DoliRealtimeWebPushMissing')).'</td></tr>';
+print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimeWebPushSubscriptions').'</td><td>'.($wpList ? implode('<br>', $wpList) : '0').'</td></tr>';
+print '<tr class="oddeven"><td>'.$langs->trans('DoliRealtimeWebPushTest').'</td><td>';
+// Messages of the test, translated here (the script reads them from the attributes)
+$wpMsg = '';
+foreach (array('unsupported' => 'DoliRealtimeWebPushUnsupported', 'testing' => 'DoliRealtimeWebPushTesting', 'denied' => 'DoliRealtimeWebPushDenied', 'sent' => 'DoliRealtimeWebPushSent', 'refused' => 'DoliRealtimeWebPushRefused', 'error' => 'DoliRealtimeWebPushError') as $k => $key) {
+	$wpMsg .= ' data-msg-'.$k.'="'.dol_escape_htmltag($langs->transnoentitiesnoconv($key, '%s', '%s')).'"';
+}
+print '<div id="realtime-webpush-test" data-sw="'.dol_escape_htmltag(dol_buildpath('/dolirealtime/js/webpush-test-sw.js', 1)).'" data-scope="'.dol_escape_htmltag(dol_buildpath('/dolirealtime/js/', 1)).'"'.$wpMsg.'>';
+print '<button type="button" class="button smallpaddingimp"'.($wpOk ? '' : ' disabled').'>'.$langs->trans('DoliRealtimeWebPushTestButton').'</button> <span class="realtime-webpush-result opacitymedium"></span></div>';
+print '<span class="opacitymedium small">'.$langs->trans('DoliRealtimeWebPushTestHelp').'</span>';
+print '</td></tr>';
+print '</table></div>';
+$wpJs = dol_buildpath('/dolirealtime/js/webpush-admin.js', 0);
+print '<script nonce="'.getNonce().'" defer src="'.dol_buildpath('/dolirealtime/js/webpush-admin.js', 1).'?v='.((int) @filemtime($wpJs)).'"></script>';
+
 print dol_get_fiche_end();
 
 llxFooter();

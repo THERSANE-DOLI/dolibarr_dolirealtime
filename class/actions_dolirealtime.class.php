@@ -22,6 +22,7 @@
  */
 
 require_once __DIR__.'/dolirealtime.class.php';
+require_once __DIR__.'/dolirealtimewebpush.class.php';
 
 /**
  * Hooks of the module Real time: loads the tool of the browser on every internal page when the service listens
@@ -67,7 +68,7 @@ class ActionsDoliRealtime
 		global $conf, $user;
 
 		static $done = false;
-		if ($done || empty($user->id) || !DoliRealtime::isActive() || (isset($parameters['zone']) && $parameters['zone'] !== 'private')) {
+		if ($done || empty($user->id) || (isset($parameters['zone']) && $parameters['zone'] !== 'private')) {
 			return 0;
 		}
 		// The JS context is native from Dolibarr 24, given by BackportDolContext before (it may have been disabled)
@@ -75,6 +76,21 @@ class ActionsDoliRealtime
 			return 0;
 		}
 		$done = true;
+		// Web Push (lot RT6a): whatever the mode of the real time service, internal users only
+		if (empty($user->socid) && DoliRealtimeWebPush::available()) {
+			$wvars = array(
+				'webpush.key' => DoliRealtimeWebPush::publicKey(),
+				'webpush.url' => dol_buildpath('/dolirealtime/ajax/webpush.php', 1),
+				'webpush.token' => currentToken(),
+				'webpush.worker' => dol_buildpath('/dolirealtime/js/webpush-sw.js', 1),
+			);
+			$wfile = dol_buildpath('/dolirealtime/js/webpush.js', 0);
+			print '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($wvars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
+				.'<script nonce="'.getNonce().'" src="'.dol_buildpath('/dolirealtime/js/webpush.js', 1).'?v='.((int) @filemtime($wfile)).'"></script>'."\n";
+		}
+		if (!DoliRealtime::isActive()) {
+			return 0;
+		}
 
 		$rhythm = DoliRealtime::rhythm();
 		// Name of the leader lock and of the channel of the tabs: one per instance, entity and user (several Dolibarr

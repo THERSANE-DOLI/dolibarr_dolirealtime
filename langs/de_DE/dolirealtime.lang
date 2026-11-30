@@ -79,3 +79,22 @@ DoliRealtimePushTooLong = %s: höchstens 255 Zeichen
 DoliRealtimePushNeedsHttps = %s: eine https-Adresse (die Browser senden ihr Token dorthin; http nur für den Rechner selbst)
 DoliRealtimePushKeysAgain = %s: Die Adresse des Dienstes hat sich geändert, geben Sie seine Schlüssel erneut ein (die gespeicherten werden nicht an einen anderen Dienst gesendet)
 DoliRealtimePushTest = Testen
+
+# Web Push (lot RT6a)
+DoliRealtimeWebPush = Systembenachrichtigungen (Web Push)
+DoliRealtimeWebPushIntro = Module können einen Benutzer auch bei geschlossenem Dolibarr benachrichtigen, auf Computer oder Telefon, über den Push-Dienst seines Browsers (Google, Apple oder Mozilla). Kein Konto nötig; der Inhalt ist für den Browser verschlüsselt, der Dienst sieht nur, dass eine Benachrichtigung durchgeht. Der Server muss diese Dienste per HTTPS erreichen.
+DoliRealtimeWebPushState = Zustand
+DoliRealtimeWebPushReady = Bereit (Schlüssel der Instanz erstellt)
+DoliRealtimeWebPushMissing = Nicht verfügbar: Modul deaktivieren und wieder aktivieren, um die Schlüssel zu erstellen (PHP braucht openssl und curl)
+DoliRealtimeWebPushSubscriptions = Abonnierte Browser, nach Modul
+DoliRealtimeWebPushTest = Test
+DoliRealtimeWebPushTestButton = Eine Benachrichtigung an diesen Browser senden
+DoliRealtimeWebPushTestHelp = Der Browser fragt beim ersten Mal nach Ihrer Zustimmung. Benötigt HTTPS (oder localhost).
+DoliRealtimeWebPushTestTitle = Dolibarr
+DoliRealtimeWebPushTestBody = Die Systembenachrichtigungen funktionieren in diesem Browser.
+DoliRealtimeWebPushUnsupported = Dieser Browser kann kein Web Push empfangen (oder die Seite ist nicht in HTTPS).
+DoliRealtimeWebPushTesting = Wird gesendet...
+DoliRealtimeWebPushDenied = Benachrichtigungen vom Browser für diese Seite abgelehnt.
+DoliRealtimeWebPushSent = Von %s angenommen: die Benachrichtigung sollte in wenigen Sekunden erscheinen.
+DoliRealtimeWebPushRefused = Von %s abgelehnt (Antwort %s): siehe Protokoll von Dolibarr. Antwort 0: der Server erreicht ihn nicht.
+DoliRealtimeWebPushError = Fehler: %s
