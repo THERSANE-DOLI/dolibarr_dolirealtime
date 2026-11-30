@@ -2,6 +2,7 @@
 
 ## 1.3
 
+- FIX : Old token used again: this device only is disconnected and its user told by a notification, the other devices stay (audit RLTM-004) - 1.3.6
 - FIX : iPhone, iPad: the application of the home screen is the same browser as Safari, no longer refused (audit RLTM-009) - 1.3.5
 - FIX : Pairing accepted but claimed too late refused (audit RLTM-005) - 1.3.4
 - FIX : Trusted devices off when the module is turned off (audit RLTM-003) - 1.3.3

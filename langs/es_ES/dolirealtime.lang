@@ -110,5 +110,7 @@ DoliRealtimeDevicesModule = Módulo
 DoliRealtimeDevicesName = Dispositivo
 DoliRealtimeDevicesLastUse = Último uso
 DoliRealtimeDevicesNone = Ningún dispositivo de confianza.
+DoliRealtimeDeviceReuseTitle = Dispositivo desconectado por seguridad
+DoliRealtimeDeviceReuseBody = Su dispositivo « %s » se ha desconectado: su clave de conexión se usó desde dos lugares. Si no fue usted, cambie su contraseña. Si no, vuelva a conectarlo con el código QR.
 DoliRealtimeDevicesRevoke = Desconectar este dispositivo
 DoliRealtimeDevicesRevoked = Dispositivo desconectado.

@@ -33,7 +33,7 @@ A module may let a phone stay connected **to it only**, without any session of D
 
 - Pairing by a QR code of one use (5 minutes), **accepted on the computer** of the user, who picks among 3 the number of 2 digits shown on the phone; only the phone that asked is connected.
 - The phone gets a token limited to the module: its cookie is only sent to the pages of that module, never to the rest of Dolibarr. A card asks for the usual login.
-- At every call: account enabled, validity dates, entity, right of the module, password unchanged, « disconnect all sessions » respected. The token changes regularly; an old token used again disconnects every device of the user.
+- At every call: account enabled, validity dates, entity, right of the module, password unchanged, « disconnect all sessions » respected. The token changes regularly; an old token used again disconnects this device, and the user is told by a notification.
 - Duration set by the administrator (30 days without use by default, 180 days at most, or off). The setup lists the devices of the entity and removes them.
 
 ## Security

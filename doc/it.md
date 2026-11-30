@@ -33,7 +33,7 @@ Un modulo può lasciare un telefono collegato **solo a sé**, senza sessione di 
 
 - Associazione tramite codice QR monouso (5 minuti), **accettata sul computer** dell'utente, che sceglie tra 3 il numero di 2 cifre mostrato sul telefono; solo il telefono che l'ha chiesta viene collegato.
 - Il telefono riceve un token limitato al modulo: il suo cookie è inviato solo alle pagine di quel modulo, mai al resto di Dolibarr. Una scheda chiede l'accesso abituale.
-- A ogni chiamata: account attivo, date di validità, entità, permesso del modulo, password invariata, « disconnetti tutte le sessioni » rispettato. Il token cambia regolarmente; un vecchio token riusato disconnette tutti i dispositivi dell'utente.
+- A ogni chiamata: account attivo, date di validità, entità, permesso del modulo, password invariata, « disconnetti tutte le sessioni » rispettato. Il token cambia regolarmente; un vecchio token riusato disconnette questo dispositivo, e l'utente ne è avvisato con una notifica.
 - Durata impostabile (30 giorni senza uso per impostazione predefinita, al massimo 180 giorni, o disattivato). La configurazione elenca i dispositivi dell'entità e li rimuove.
 
 ## Sicurezza

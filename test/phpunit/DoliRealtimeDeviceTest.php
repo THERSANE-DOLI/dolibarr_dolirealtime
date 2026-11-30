@@ -252,10 +252,11 @@ class DoliRealtimeDeviceTest extends TestCase
 		$second = $this->paired($now);
 		$this->assertNull($d->login('rttest', $this->right(), $t + DoliRealtimeDevice::GRACE_SECONDS + 5, $this->cookie($value)));
 		$this->assertSame('reuse', $d->error);
-		// Every device of the user is revoked
+		// This device is revoked (the new cookie too), the other devices of the user stay (audit RLTM-004)
 		$this->assertNull($d->login('rttest', $this->right(), $t + DoliRealtimeDevice::GRACE_SECONDS + 6, $this->cookie($new)));
-		$this->assertNull($d->login('rttest', $this->right(), $t + DoliRealtimeDevice::GRACE_SECONDS + 6, $this->cookie($second)));
 		$this->assertSame('revoked', $d->error);
+		$this->assertSame('reuse', (string) $this->db->getRow("SELECT revoke_reason FROM ".$this->db->prefix()."realtime_device WHERE selector = '".$this->cookie($value)['selector']."'")->revoke_reason);
+		$this->assertNotNull($d->login('rttest', $this->right(), $t + DoliRealtimeDevice::GRACE_SECONDS + 6, $this->cookie($second)));
 	}
 
 	/**

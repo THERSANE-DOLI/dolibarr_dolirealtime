@@ -33,7 +33,7 @@ Ein Modul kann ein Telefon **nur mit sich** verbunden lassen, ohne Sitzung von D
 
 - Kopplung per einmal gültigem QR-Code (5 Minuten), **auf dem Computer** des Benutzers bestätigt, der unter 3 Zahlen die zweistellige Zahl des Telefons wählt; nur das anfragende Telefon wird verbunden.
 - Das Telefon erhält ein auf das Modul beschränktes Token: sein Cookie wird nur an die Seiten dieses Moduls gesendet, nie an den Rest von Dolibarr. Eine Karte verlangt die übliche Anmeldung.
-- Bei jedem Aufruf: Konto aktiv, Gültigkeitsdaten, Entität, Recht des Moduls, Passwort unverändert, « alle Sitzungen trennen » beachtet. Das Token wechselt regelmäßig; ein wiederverwendetes altes Token trennt alle Geräte des Benutzers.
+- Bei jedem Aufruf: Konto aktiv, Gültigkeitsdaten, Entität, Recht des Moduls, Passwort unverändert, « alle Sitzungen trennen » beachtet. Das Token wechselt regelmäßig; ein wiederverwendetes altes Token trennt dieses Gerät, und der Benutzer wird per Benachrichtigung informiert.
 - Dauer einstellbar (standardmäßig 30 Tage ohne Nutzung, höchstens 180 Tage, oder aus). Die Einrichtung listet die Geräte der Entität und entfernt sie.
 
 ## Sicherheit

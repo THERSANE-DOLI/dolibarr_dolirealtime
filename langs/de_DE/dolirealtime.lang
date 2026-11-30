@@ -110,5 +110,7 @@ DoliRealtimeDevicesModule = Modul
 DoliRealtimeDevicesName = Gerät
 DoliRealtimeDevicesLastUse = Letzte Nutzung
 DoliRealtimeDevicesNone = Kein vertrauenswürdiges Gerät.
+DoliRealtimeDeviceReuseTitle = Gerät aus Sicherheitsgründen getrennt
+DoliRealtimeDeviceReuseBody = Ihr Gerät « %s » wurde getrennt: sein Verbindungsschlüssel wurde von zwei Orten aus verwendet. Waren Sie es nicht, ändern Sie Ihr Passwort. Andernfalls verbinden Sie es erneut per QR-Code.
 DoliRealtimeDevicesRevoke = Dieses Gerät trennen
 DoliRealtimeDevicesRevoked = Gerät getrennt.

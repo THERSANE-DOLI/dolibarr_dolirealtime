@@ -33,7 +33,7 @@ Un módulo puede dejar un teléfono conectado **solo a él**, sin sesión de Dol
 
 - Emparejamiento por código QR de un solo uso (5 minutos), **aceptado en el ordenador** del usuario, que elige entre 3 el número de 2 cifras mostrado en el teléfono; solo se conecta el teléfono que lo pidió.
 - El teléfono recibe un token limitado al módulo: su cookie solo se envía a las páginas de ese módulo, nunca al resto de Dolibarr. Una ficha pide la conexión habitual.
-- En cada llamada: cuenta activa, fechas de validez, entidad, permiso del módulo, contraseña sin cambios, « desconectar todas las sesiones » respetado. El token cambia con regularidad; un token antiguo reutilizado desconecta todos los dispositivos del usuario.
+- En cada llamada: cuenta activa, fechas de validez, entidad, permiso del módulo, contraseña sin cambios, « desconectar todas las sesiones » respetado. El token cambia con regularidad; un token antiguo reutilizado desconecta este dispositivo, y se avisa al usuario con una notificación.
 - Duración ajustable (30 días sin uso por defecto, 180 días como máximo, o desactivado). La configuración lista los dispositivos de la entidad y permite quitarlos.
 
 ## Seguridad

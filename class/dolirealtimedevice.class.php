@@ -30,7 +30,8 @@ require_once DOL_DOCUMENT_ROOT.'/user/class/user.class.php';
  * 2. token « <entity>.<selector>.<validator> »: selector 12 random bytes, validator 32 random bytes, only the SHA-256
  *    of the validator stored; bound to the user, the entity and the module; the validator is replaced when used
  *    (at most every ROTATE_SECONDS, so that the parallel calls of one page do not fight); an old validator used
- *    after GRACE_SECONDS is a stolen cookie: every device of the user is revoked;
+ *    after GRACE_SECONDS is a copied cookie: this device is revoked and its user warned (Web Push), the other devices
+ *    of the user stay (an iPhone may keep two copies, Safari and the application of the home screen: audit RLTM-004);
  * 3. cookie HttpOnly, Secure (HTTPS, or localhost), SameSite=Strict, path = folder of the module (never sent to the
  *    other pages of Dolibarr);
  * 4. each call checks the account as the login of Dolibarr does (enabled, internal, validity dates, sessions closed
@@ -327,9 +328,11 @@ class DoliRealtimeDevice
 		if (!hash_equals((string) $d->validator_hash, $given)) {
 			if ($d->prev_validator_hash !== null && hash_equals((string) $d->prev_validator_hash, $given)) {
 				if ($now - $rotated > self::GRACE_SECONDS) {
-					// An old validator, long after it was replaced: the cookie was copied
-					$this->revokeAll((int) $d->fk_user, 'reuse');
-					dol_syslog(__METHOD__.' validator reused for device '.$id.' of user '.((int) $d->fk_user).': every device of the user revoked', LOG_WARNING);
+					// An old validator, long after it was replaced: the cookie was copied. This device only (audit
+					// RLTM-004: the other devices of the user are not concerned), and the user is told.
+					$this->revoke($id, 'reuse');
+					dol_syslog(__METHOD__.' validator reused for device '.$id.' of user '.((int) $d->fk_user).': device revoked', LOG_WARNING);
+					$this->warnReuse((int) $d->fk_user, (string) $d->module, $id);
 					return $this->refuse('reuse');
 				}
 				// A call already on its way when the validator was replaced: accepted, nothing replaced
@@ -409,6 +412,40 @@ class DoliRealtimeDevice
 		}
 
 		return ((int) $conf->entity).'.'.$selector.'.'.$validator;
+	}
+
+	/**
+	 * Tell the user that a device was revoked because its cookie was used from two places: a notification of the system
+	 * on their devices subscribed for the module (Web Push), in their language. Nothing when Web Push is not there.
+	 *
+	 * @param int    $userId User
+	 * @param string $module Code of the module
+	 * @param int    $id     Device revoked
+	 * @return void
+	 */
+	protected function warnReuse($userId, $module, $id)
+	{
+		global $conf;
+
+		if (!class_exists('DoliRealtimeWebPush') || !DoliRealtimeWebPush::available()) {
+			return;
+		}
+		$row = $this->db->getRow("SELECT label FROM ".$this->db->prefix()."realtime_device WHERE rowid = ".((int) $id));
+		$u = new User($this->db);
+		if ($u->fetch($userId) <= 0) {
+			return;
+		}
+		$lang = !empty($u->conf->MAIN_LANG_DEFAULT) && $u->conf->MAIN_LANG_DEFAULT !== 'auto' ? $u->conf->MAIN_LANG_DEFAULT : getDolGlobalString('MAIN_LANG_DEFAULT', 'en_US');
+		$tl = new Translate('', $conf);
+		$tl->setDefaultLang($lang === 'auto' ? 'en_US' : $lang);
+		$tl->loadLangs(array('main', 'dolirealtime@dolirealtime'));
+		$label = is_object($row) && (string) $row->label !== '' ? (string) $row->label : '?';
+		$wp = new DoliRealtimeWebPush($this->db);
+		$wp->send($module, array($userId), array(
+			'title' => $tl->transnoentitiesnoconv('DoliRealtimeDeviceReuseTitle'),
+			'body' => $tl->transnoentitiesnoconv('DoliRealtimeDeviceReuseBody', $label),
+			'tag' => 'realtime-device-reuse',
+		), array('ttl' => 86400, 'urgency' => 'high'));
 	}
 
 	/**
