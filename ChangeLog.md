@@ -2,6 +2,7 @@
 
 ## 1.3
 
+- FIX : iPhone, iPad: the application of the home screen is the same browser as Safari, no longer refused (audit RLTM-009) - 1.3.5
 - FIX : Pairing accepted but claimed too late refused (audit RLTM-005) - 1.3.4
 - FIX : Trusted devices off when the module is turned off (audit RLTM-003) - 1.3.3
 - FIX : Pairing accepted with the number of 2 digits shown on the phone, picked among 3 (audit RLTM-002) - 1.3.2

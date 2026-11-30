@@ -162,18 +162,78 @@ class DoliRealtimeDevice
 	}
 
 	/**
-	 * Family of a browser: browser and system, never the version (it changes with the updates)
+	 * Browser read in a user agent, for the name shown to the user
+	 *
+	 * @param string $ua User agent
+	 * @return string    edge, firefox, chrome, safari or other
+	 */
+	protected static function browserOf($ua)
+	{
+		$ua = (string) $ua;
+		if (preg_match('/(Edg|EdgiOS|EdgA)\//', $ua)) {
+			return 'edge';
+		}
+		if (preg_match('/(Firefox|FxiOS)\//', $ua)) {
+			return 'firefox';
+		}
+		if (preg_match('/(Chrome|CriOS)\//', $ua)) {
+			return 'chrome';
+		}
+
+		return preg_match('/Safari\//', $ua) ? 'safari' : 'other';
+	}
+
+	/**
+	 * @param string $ua User agent
+	 * @return string    android, ios, windows, macos, linux or other
+	 */
+	protected static function osOf($ua)
+	{
+		$ua = (string) $ua;
+
+		return preg_match('/Android/', $ua) ? 'android' : (preg_match('/iPhone|iPad|iPod/', $ua) ? 'ios' : (preg_match('/Windows/', $ua) ? 'windows' : (preg_match('/Mac OS/', $ua) ? 'macos' : (preg_match('/Linux/', $ua) ? 'linux' : 'other'))));
+	}
+
+	/**
+	 * Family of a browser: browser and system, never the version (it changes with the updates). On an iPhone or an iPad
+	 * every browser is WebKit, and the application added to the home screen sends a user agent of its own, without
+	 * « Safari/ » nor the token of the browser that added it: they all are « webkit » there, so that a phone paired in
+	 * Safari is not refused by its own application (audit RLTM-009). The same for a web application of Safari on a Mac
+	 * (an iPad in desktop mode says « Macintosh »).
 	 *
 	 * @param string $ua User agent
 	 * @return string
 	 */
 	public static function uaFamily($ua)
 	{
-		$ua = (string) $ua;
-		$browser = preg_match('/Edg\//', $ua) ? 'edge' : (preg_match('/Firefox\//', $ua) ? 'firefox' : (preg_match('/(Chrome|CriOS)\//', $ua) ? 'chrome' : (preg_match('/Safari\//', $ua) ? 'safari' : 'other')));
-		$os = preg_match('/Android/', $ua) ? 'android' : (preg_match('/iPhone|iPad|iPod/', $ua) ? 'ios' : (preg_match('/Windows/', $ua) ? 'windows' : (preg_match('/Mac OS/', $ua) ? 'macos' : (preg_match('/Linux/', $ua) ? 'linux' : 'other'))));
+		$os = self::osOf($ua);
+		$browser = self::browserOf($ua);
+		if ($os === 'ios' || ($os === 'macos' && in_array($browser, array('safari', 'other'), true) && preg_match('/AppleWebKit\//', (string) $ua))) {
+			$browser = 'webkit';
+		}
 
 		return $browser.'/'.$os;
+	}
+
+	/**
+	 * Two families are the same browser (families stored before 1.3.5 on an iPhone: « safari/ios », « chrome/ios »...)
+	 *
+	 * @param string $a Family
+	 * @param string $b Family
+	 * @return bool
+	 */
+	public static function sameFamily($a, $b)
+	{
+		$norm = function ($f) {
+			$f = (string) $f;
+			if (preg_match('#^[a-z]+/ios$#', $f)) {
+				return 'webkit/ios';
+			}
+
+			return in_array($f, array('safari/macos', 'other/macos'), true) ? 'webkit/macos' : $f;
+		};
+
+		return $norm($a) === $norm($b);
 	}
 
 	/**
@@ -182,7 +242,8 @@ class DoliRealtimeDevice
 	 */
 	public static function labelOf($ua)
 	{
-		list($browser, $os) = explode('/', self::uaFamily($ua));
+		$browser = self::browserOf($ua);
+		$os = self::osOf($ua);
 		$names = array('edge' => 'Edge', 'firefox' => 'Firefox', 'chrome' => 'Chrome', 'safari' => 'Safari', 'other' => '', 'android' => 'Android', 'ios' => 'iPhone / iPad', 'windows' => 'Windows', 'macos' => 'macOS', 'linux' => 'Linux');
 
 		return trim($names[$browser].' '.$names[$os]);
@@ -281,7 +342,7 @@ class DoliRealtimeDevice
 			return $this->refuse('expired');
 		}
 		$ua = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
-		if ($d->ua_family !== null && $d->ua_family !== '' && self::uaFamily($ua) !== $d->ua_family) {
+		if ($d->ua_family !== null && $d->ua_family !== '' && !self::sameFamily(self::uaFamily($ua), (string) $d->ua_family)) {
 			$this->revoke($id, 'agent');
 			return $this->refuse('agent');
 		}
@@ -637,7 +698,7 @@ class DoliRealtimeDevice
 			return '';
 		}
 		$ua = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
-		if (self::uaFamily($ua) !== (string) $r->ua_family) {
+		if (!self::sameFamily(self::uaFamily($ua), (string) $r->ua_family)) {
 			$this->error = 'invalid';
 			return '';
 		}

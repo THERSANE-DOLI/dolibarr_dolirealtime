@@ -259,6 +259,56 @@ class DoliRealtimeDeviceTest extends TestCase
 	}
 
 	/**
+	 * iPhone: Safari, the application of the home screen and the other browsers are one family (audit RLTM-009)
+	 *
+	 * @return void
+	 */
+	public function testUserAgentFamilies()
+	{
+		$safari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+		$standalone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+		$chromeIos = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1';
+		$ipadDesk = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
+		$ipadApp = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+		$chromeMac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+		$this->assertSame('webkit/ios', DoliRealtimeDevice::uaFamily($safari));
+		$this->assertSame('webkit/ios', DoliRealtimeDevice::uaFamily($standalone));
+		$this->assertSame('webkit/ios', DoliRealtimeDevice::uaFamily($chromeIos));
+		$this->assertSame('webkit/macos', DoliRealtimeDevice::uaFamily($ipadDesk));
+		$this->assertSame('webkit/macos', DoliRealtimeDevice::uaFamily($ipadApp));
+		$this->assertSame('chrome/macos', DoliRealtimeDevice::uaFamily($chromeMac));
+		$this->assertSame('chrome/android', DoliRealtimeDevice::uaFamily(self::PHONE));
+		// Families stored before 1.3.5 still match; other systems never
+		$this->assertTrue(DoliRealtimeDevice::sameFamily('safari/ios', DoliRealtimeDevice::uaFamily($standalone)));
+		$this->assertTrue(DoliRealtimeDevice::sameFamily('other/macos', DoliRealtimeDevice::uaFamily($ipadDesk)));
+		$this->assertFalse(DoliRealtimeDevice::sameFamily('chrome/android', DoliRealtimeDevice::uaFamily($standalone)));
+		$this->assertFalse(DoliRealtimeDevice::sameFamily('chrome/macos', DoliRealtimeDevice::uaFamily($ipadApp)));
+		// Names shown to the user keep the browser
+		$this->assertSame('Safari iPhone / iPad', DoliRealtimeDevice::labelOf($safari));
+		$this->assertSame('iPhone / iPad', DoliRealtimeDevice::labelOf($standalone));
+		$this->assertSame('Chrome iPhone / iPad', DoliRealtimeDevice::labelOf($chromeIos));
+
+		// Paired in Safari, opened by the application of the home screen: accepted
+		$now = dol_now();
+		$_SERVER['HTTP_USER_AGENT'] = $safari;
+		$d = new DoliRealtimeDevice($this->db);
+		$start = $d->pairStart($this->u['a'], 'rttest', $now);
+		$claim = $d->pairRequest('rttest', $start['token'], $now + 5);
+		$this->assertTrue($d->pairAnswer($this->u['a'], $start['id'], true, $now + 6, $d->code));
+		$value = $d->pairClaim('rttest', $start['token'], $claim, $now + 7);
+		$this->assertNotSame('', $value);
+		$_SERVER['HTTP_USER_AGENT'] = $standalone;
+		$this->assertNotNull($d->login('rttest', $this->right(), $now + 20, $this->cookie($value)));
+		// A device stored before 1.3.5 as « safari/ios »: still accepted by its application
+		$this->db->query("UPDATE ".$this->db->prefix()."realtime_device SET ua_family = 'safari/ios' WHERE selector = '".$this->cookie($value)['selector']."'");
+		$this->assertNotNull($d->login('rttest', $this->right(), $now + 21, $this->cookie($value)));
+		// The same cookie on an Android phone: refused
+		$_SERVER['HTTP_USER_AGENT'] = self::PHONE;
+		$this->assertNull($d->login('rttest', $this->right(), $now + 22, $this->cookie($value)));
+		$this->assertSame('agent', $d->error);
+	}
+
+	/**
 	 * The brick turned off turns its devices off (audit RLTM-003)
 	 *
 	 * @return void
