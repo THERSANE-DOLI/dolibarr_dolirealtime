@@ -12,7 +12,7 @@ Der Rhythmus folgt der Aktivität. Das aktive Intervall gilt, solange der Benutz
 
 ## Push-Dienst (Modus Sofort)
 
-1. Den Hub installieren: der Ordner `dev/mercure/` des Moduls startet einen einzigen Docker-Container für ein oder mehrere Dolibarr. `dev/mercure/hub.sh start`, dann `dev/mercure/hub.sh add <Name> <Name des Hubs> <Adresse von Dolibarr>`. Ohne Docker: `mercure.service` (systemd). Einzelheiten: `dev/mercure/README.md`.
+1. Den Hub installieren: der Ordner `dev/mercure/` des Moduls startet einen einzigen Docker-Container für ein oder mehrere Dolibarr. `dev/mercure/hub.sh start`, dann `dev/mercure/hub.sh add <Name> <Name des Hubs> <Adresse von Dolibarr>`. Ohne Docker: `mercure.service` (systemd). Einzelheiten: `dev/mercure/README.md`. Die Schlüssel kommen nach `~/.dolirealtime-mercure`, nie in den Ordner des Moduls (vom Webserver ausgeliefert).
 2. Im Abschnitt Push-Dienst die von `hub.sh add` angezeigten Einstellungen eingeben (Adresse, Aussteller, zwei Schlüssel), speichern, auf **Testen** klicken.
 3. Den Modus Sofort wählen (abgelehnt, solange der Test mit den aktuellen Einstellungen nicht bestanden ist).
 

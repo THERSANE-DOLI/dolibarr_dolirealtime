@@ -12,7 +12,7 @@ El ritmo sigue la actividad. El intervalo activo se aplica mientras el usuario t
 
 ## Servicio push (modo Instantáneo)
 
-1. Instalar el hub: la carpeta `dev/mercure/` del módulo lanza un solo contenedor Docker para uno o varios Dolibarr. `dev/mercure/hub.sh start`, luego `dev/mercure/hub.sh add <nombre> <nombre del hub> <dirección de Dolibarr>`. Sin Docker: `mercure.service` (systemd). Detalles: `dev/mercure/README.md`.
+1. Instalar el hub: la carpeta `dev/mercure/` del módulo lanza un solo contenedor Docker para uno o varios Dolibarr. `dev/mercure/hub.sh start`, luego `dev/mercure/hub.sh add <nombre> <nombre del hub> <dirección de Dolibarr>`. Sin Docker: `mercure.service` (systemd). Detalles: `dev/mercure/README.md`. Las claves van a `~/.dolirealtime-mercure`, nunca a la carpeta del módulo (servida por el servidor web).
 2. Introducir en la sección Servicio push los ajustes mostrados por `hub.sh add` (dirección, emisor, dos claves), guardar, hacer clic en **Probar**.
 3. Elegir el modo Instantáneo (rechazado mientras la prueba no haya funcionado con los ajustes actuales).
 

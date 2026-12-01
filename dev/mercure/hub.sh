@@ -9,15 +9,41 @@
 # Example: dev/mercure/hub.sh add acme rt-acme.example.com https://erp.acme.example
 #   <hub host>: the name the browsers of this customer use (one per customer, served by the proxy in front);
 #   <Dolibarr address>: scheme + host of his Dolibarr (allowed to read the stream, trusted issuer of the tokens).
-# A single Dolibarr is a single customer. Keys are random, written in tenants/<name>.caddy (readable by you only),
-# never known in advance; they are typed in Setup > Modules > Real time > Push service of that Dolibarr only.
-# Environment: MERCURE_PORT (3001), MERCURE_CONTAINER (dolirealtime-mercure). Without Docker (mercure.service):
+# A single Dolibarr is a single customer. Keys are random, written in <name>.caddy of MERCURE_TENANTS (readable by
+# you only), never known in advance; they are typed in Setup > Modules > Real time > Push service of that Dolibarr.
+# MERCURE_TENANTS (~/.dolirealtime-mercure/tenants): never in the folder of the module, which the web server of
+# Dolibarr may serve; refused under a folder of Dolibarr. Environment: MERCURE_PORT (3001), MERCURE_CONTAINER
+# (dolirealtime-mercure). Without Docker (mercure.service):
 # MERCURE_TENANTS=/etc/caddy/tenants MERCURE_RELOAD="systemctl reload mercure" dev/mercure/hub.sh add ...
+TENANTS=${MERCURE_TENANTS:-$HOME/.dolirealtime-mercure/tenants}
+case "$TENANTS" in
+	/*) ;;
+	*) TENANTS=$(pwd)/$TENANTS ;;
+esac
+SELF=$(basename "$0")
 cd "$(dirname "$0")" || exit 1
 CONTAINER=${MERCURE_CONTAINER:-dolirealtime-mercure}
 PORT=${MERCURE_PORT:-3001}
-TENANTS=${MERCURE_TENANTS:-tenants}
+# Keys out of reach of the web server: no folder of Dolibarr above them (a main.inc.php, a conf/conf.php)
+d=$TENANTS
+while [ "$d" != "/" ] && [ -n "$d" ]; do
+	if [ -e "$d/main.inc.php" ] || [ -e "$d/conf/conf.php" ]; then
+		echo "MERCURE_TENANTS is inside the folder of Dolibarr ($d), which the web server may serve: choose a folder out of it" >&2
+		exit 1
+	fi
+	d=$(dirname "$d")
+done
+umask 077
 mkdir -p "$TENANTS"
+umask 022
+# Read by docker-compose.yml (volume of the keys)
+export MERCURE_TENANTS="$TENANTS"
+# Before 1.3.7 the keys were in tenants/ of this folder: to be moved by hand (never served by the web server)
+if ls tenants/*.caddy >/dev/null 2>&1; then
+	echo "Keys found in $(pwd)/tenants, inside the module: move them out, then start again:" >&2
+	echo "  mv $(pwd)/tenants/*.caddy $TENANTS/ && rmdir $(pwd)/tenants && $0 start" >&2
+	exit 1
+fi
 
 reload() {
 	if [ -n "$MERCURE_RELOAD" ]; then
@@ -114,7 +140,7 @@ CADDY
 		echo "Customer $2 removed: his Dolibarr goes back to the mode Fast by itself."
 		;;
 	*)
-		sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+		sed -n '2,17p' "$SELF" | sed 's/^# \{0,1\}//'
 		exit 1
 		;;
 esac

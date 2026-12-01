@@ -22,7 +22,7 @@
  *
  * The tests with a real hub run when the container of dev/mercure is started (dev/mercure/hub.sh start): they add
  * two customers of their own (rtt-<pid>-a/b on *.localhost), and remove them at the end. Otherwise they are skipped.
- * REALTIME_HUB_SH: the hub.sh whose tenants/ the container reads, when the tests run from a copy of the module.
+ * REALTIME_HUB_SH: the hub.sh of the container, when the tests run from a copy of the module (same MERCURE_TENANTS).
  */
 
 use PHPUnit\Framework\TestCase;
@@ -175,7 +175,7 @@ class DoliRealtimeMercureTest extends TestCase
 	}
 
 	/**
-	 * @return string Script of the container (REALTIME_HUB_SH: the one whose tenants/ the container reads)
+	 * @return string Script of the container (REALTIME_HUB_SH: the one of the container)
 	 */
 	protected static function hubScript()
 	{

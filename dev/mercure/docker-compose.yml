@@ -8,7 +8,8 @@ services:
     container_name: ${MERCURE_CONTAINER:-dolirealtime-mercure}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./tenants:/etc/caddy/tenants:ro
+      # Keys of the customers: out of the module (hub.sh gives MERCURE_TENANTS, ~/.dolirealtime-mercure/tenants)
+      - ${MERCURE_TENANTS:?start with dev/mercure/hub.sh start}:/etc/caddy/tenants:ro
       - mercure_data:/data
       - mercure_config:/config
     ports:

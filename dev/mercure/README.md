@@ -27,7 +27,10 @@ dev/mercure/hub.sh remove acme               # the other customers go on, his Do
 trusted issuer, two random keys shown once). Then click **Test**, then choose the mode « Instant ».
 
 - One Dolibarr alone is one customer: the same commands.
-- Keys live in `tenants/<name>.caddy` (mode 600), never in Git (`.gitignore`).
+- Keys live in `~/.dolirealtime-mercure/tenants/<name>.caddy` (mode 600; `MERCURE_TENANTS` to choose another folder),
+  never in the folder of the module: the web server of Dolibarr may serve it. `hub.sh` refuses a folder inside
+  Dolibarr. The folder `dev/mercure/` can be copied alone to the server of the hub.
+- Before 1.3.7 the keys were in `dev/mercure/tenants/`: `hub.sh` stops and gives the command to move them.
 - Local development: `*.localhost` names need no DNS (`hub.sh add dev dev.localhost http://localhost`, address of the
   hub `http://dev.localhost:3001/.well-known/mercure`).
 

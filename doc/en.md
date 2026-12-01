@@ -12,7 +12,7 @@ The rhythm follows the activity. The active interval applies while the user work
 
 ## Push service (mode Instant)
 
-1. Install the hub: the folder `dev/mercure/` of the module runs a single Docker container for one or several Dolibarr. `dev/mercure/hub.sh start`, then `dev/mercure/hub.sh add <name> <hub name> <address of Dolibarr>`. Without Docker: `mercure.service` (systemd). Details: `dev/mercure/README.md`.
+1. Install the hub: the folder `dev/mercure/` of the module runs a single Docker container for one or several Dolibarr. `dev/mercure/hub.sh start`, then `dev/mercure/hub.sh add <name> <hub name> <address of Dolibarr>`. Without Docker: `mercure.service` (systemd). Details: `dev/mercure/README.md`. The keys go to `~/.dolirealtime-mercure`, never in the folder of the module (served by the web server).
 2. Type in the section Push service the settings printed by `hub.sh add` (address, issuer, two keys), save, click **Test**.
 3. Choose the mode Instant (refused as long as the test did not pass with the present settings).
 

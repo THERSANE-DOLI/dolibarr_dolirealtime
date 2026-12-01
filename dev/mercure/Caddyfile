@@ -1,7 +1,8 @@
 # Mercure hubs of the real time service of Dolibarr: one hub per customer (one Dolibarr), each with its own keys,
 # its own site name and its own memory. A token signed for one hub is refused by the others (other keys, other
 # audience): the separation comes from the keys, not from a filter. Hubs are added and removed by hub.sh, which
-# writes one file per customer in tenants/ and reloads without cutting the others.
+# writes one file per customer in the folder of the keys (MERCURE_TENANTS, mounted on /etc/caddy/tenants) and
+# reloads without cutting the others.
 {
 	# HTTP inside: TLS is done by the proxy in front (nginx.conf.example). For Mercure alone on the internet with
 	# automatic certificates, remove this line and the « http:// » of the site names.

@@ -1,4 +1,4 @@
-# Mercure hubs of the real time service of Dolibarr, without Docker (same Caddyfile, same tenants/ as hub.sh).
+# Mercure hubs of the real time service of Dolibarr, without Docker (same Caddyfile, same files of keys as hub.sh).
 # Install: the binary of a release (https://github.com/dunglas/mercure/releases) in /usr/local/bin/mercure, the
 # Caddyfile of this folder in /etc/caddy/Caddyfile, an empty folder /etc/caddy/tenants (mode 700, owner mercure), a
 # system user « mercure » (useradd --system --home /var/lib/mercure --create-home mercure), then:

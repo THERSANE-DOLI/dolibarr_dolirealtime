@@ -2,6 +2,7 @@
 
 ## 1.3
 
+- FIX : keys of the Mercure hubs out of the folder of the module, which the web server may serve: ~/.dolirealtime-mercure (MERCURE_TENANTS) - 1.3.7
 - FIX : Old token used again: this device only is disconnected and its user told by a notification, the other devices stay (audit RLTM-004) - 1.3.6
 - FIX : iPhone, iPad: the application of the home screen is the same browser as Safari, no longer refused (audit RLTM-009) - 1.3.5
 - FIX : Pairing accepted but claimed too late refused (audit RLTM-005) - 1.3.4
