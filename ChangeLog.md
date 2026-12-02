@@ -1,5 +1,10 @@
 # CHANGELOG REAL TIME FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 1.5
+
+- NEW : versions published on GitHub (zip of each one), version block in the setup - 1.5.0
+  - the setup tells whether a newer version is published, with the page of the module and the releases
+
 ## 1.4
 
 - NEW : the tools of the browser in the application of the module Inbox too (hook addInboxHtmlHeader), events at once there - 1.4.0

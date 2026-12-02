@@ -1,0 +1,6 @@
+# Never in the zip of a release (git archive): development tools, tests, workflows
+/dev export-ignore
+/test export-ignore
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore

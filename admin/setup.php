@@ -21,6 +21,10 @@
  * \brief   Setup page of the module Real time
  */
 
+// The version check asked by the browser (TechSane version block): the token of the page stays as it is
+if (isset($_GET['action']) && $_GET['action'] === 'versioncheck' && !defined('NOTOKENRENEWAL')) {
+	define('NOTOKENRENEWAL', 1);
+}
 // Load Dolibarr environment
 $res = 0;
 // Try main.inc.php into web root known defined into CONTEXT_DOCUMENT_ROOT (not always defined)
@@ -66,6 +70,8 @@ require_once DOL_DOCUMENT_ROOT.'/core/class/html.formsetup.class.php';
 require_once __DIR__.'/../lib/dolirealtime.lib.php';
 require_once __DIR__.'/../class/dolirealtime.class.php';
 require_once __DIR__.'/../class/dolirealtimepush.class.php';
+require_once __DIR__.'/../class/dolirealtimeversioninfo.class.php';
+require_once __DIR__.'/../core/modules/modDoliRealtime.class.php';
 
 $langs->loadLangs(array('admin', 'dolirealtime@dolirealtime'));
 
@@ -76,6 +82,11 @@ $action = GETPOST('action', 'aZ09');
 // Settings of the whole instance (load of the server): its administrator only
 if (!DoliRealtime::canSet($user)) {
 	accessforbidden();
+}
+
+if ($action == 'versioncheck') {
+	DoliRealtimeVersionInfo::ajax($db, $langs, (new modDoliRealtime($db))->version);
+	exit;
 }
 
 $formSetup = new FormSetup($db);
@@ -181,6 +192,8 @@ print load_fiche_titre($title, $linkback, 'title_setup');
 
 $head = dolirealtimeAdminPrepareHead();
 print dol_get_fiche_head($head, 'settings', $title, -1, 'fa-bolt_fas_#2f6fd6');
+
+print DoliRealtimeVersionInfo::blockHtml($db, $langs, $langs->trans('Module141935Name'), (new modDoliRealtime($db))->version, $_SERVER['PHP_SELF'].'?action=versioncheck&token='.newToken());
 
 if (isModEnabled('realtime')) {
 	// The core module of the same service is enabled: it does the job, this one does nothing any more

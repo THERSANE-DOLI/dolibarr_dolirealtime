@@ -114,3 +114,16 @@ DoliRealtimeDeviceReuseTitle = Device disconnected for safety
 DoliRealtimeDeviceReuseBody = Your device « %s » was disconnected: its connection key was used from two places. If it was not you, change your password. Otherwise, connect it again by QR code.
 DoliRealtimeDevicesRevoke = Disconnect this device
 DoliRealtimeDevicesRevoked = Device disconnected.
+
+# Version block of the setup page (same keys in every module of TechSane)
+TechSaneVersionChecking = Looking for the last version...
+TechSaneVersionUpToDate = Up to date
+TechSaneVersionAvailable = Version %s available
+TechSaneVersionWhatsNew = What's new
+TechSaneVersionDownload = Download the zip
+TechSaneVersionAhead = Development version, last published: %s
+TechSaneVersionUnknown = Last version unknown (site out of reach)
+TechSaneVersionNone = No version published yet
+TechSaneVersionModulePage = Page of the module
+TechSaneVersionReleases = All the versions (GitHub)
+TechSaneVersionBy = A module of %s, the IT department of THERSANE

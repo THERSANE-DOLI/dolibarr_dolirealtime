@@ -114,3 +114,16 @@ DoliRealtimeDeviceReuseTitle = Gerät aus Sicherheitsgründen getrennt
 DoliRealtimeDeviceReuseBody = Ihr Gerät « %s » wurde getrennt: sein Verbindungsschlüssel wurde von zwei Orten aus verwendet. Waren Sie es nicht, ändern Sie Ihr Passwort. Andernfalls verbinden Sie es erneut per QR-Code.
 DoliRealtimeDevicesRevoke = Dieses Gerät trennen
 DoliRealtimeDevicesRevoked = Gerät getrennt.
+
+# Version block of the setup page (same keys in every module of TechSane)
+TechSaneVersionChecking = Suche nach der neuesten Version...
+TechSaneVersionUpToDate = Aktuell
+TechSaneVersionAvailable = Version %s verfügbar
+TechSaneVersionWhatsNew = Neuerungen
+TechSaneVersionDownload = Zip herunterladen
+TechSaneVersionAhead = Entwicklungsversion, zuletzt veröffentlicht: %s
+TechSaneVersionUnknown = Neueste Version unbekannt (Website nicht erreichbar)
+TechSaneVersionNone = Noch keine Version veröffentlicht
+TechSaneVersionModulePage = Seite des Moduls
+TechSaneVersionReleases = Alle Versionen (GitHub)
+TechSaneVersionBy = Ein Modul von %s, der IT-Abteilung von THERSANE
