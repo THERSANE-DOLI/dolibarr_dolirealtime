@@ -1,5 +1,9 @@
 # CHANGELOG REAL TIME FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 1.4
+
+- NEW : the tools of the browser in the application of the module Inbox too (hook addInboxHtmlHeader), events at once there - 1.4.0
+
 ## 1.3
 
 - FIX : keys of the Mercure hubs out of the folder of the module, which the web server may serve: ~/.dolirealtime-mercure (MERCURE_TENANTS) - 1.3.7

@@ -65,17 +65,60 @@ class ActionsDoliRealtime
 	 */
 	public function printCommonFooter($parameters, &$object, &$action, $hookmanager)
 	{
+		static $done = false;
+		if ($done || (isset($parameters['zone']) && $parameters['zone'] !== 'private')) {
+			return 0;
+		}
+		$html = $this->clientScripts();
+		if ($html !== '') {
+			$done = true;
+			// Printed here: printCommonFooter() does not print the output of its hooks
+			print $html;
+		}
+
+		return 0;
+	}
+
+	/**
+	 * The same tools in the application of the module Inbox (1.4.0): its own page, without the footer of Dolibarr. The
+	 * modules shown there (their space, their badge) get their events at once, not at the next poll.
+	 *
+	 * @param array<string,mixed> $parameters Hook parameters
+	 * @param CommonObject|null   $object     Object
+	 * @param string              $action     Action
+	 * @param HookManager|null    $hookmanager Hook manager
+	 * @return int                            0
+	 */
+	public function addInboxHtmlHeader($parameters, &$object, &$action, $hookmanager)
+	{
+		static $done = false;
+		if ($done) {
+			return 0;
+		}
+		$this->resprints = $this->clientScripts();
+		$done = $this->resprints !== '';
+
+		return 0;
+	}
+
+	/**
+	 * Context variables and scripts of the browser: Web Push (internal users) and the tool Dolibarr.tools.realtime
+	 * (service on). Empty without a user or without the JS context of Dolibarr.
+	 *
+	 * @return string HTML
+	 */
+	protected function clientScripts()
+	{
 		global $conf, $user;
 
-		static $done = false;
-		if ($done || empty($user->id) || (isset($parameters['zone']) && $parameters['zone'] !== 'private')) {
-			return 0;
+		if (empty($user->id)) {
+			return '';
 		}
 		// The JS context is native from Dolibarr 24, given by BackportDolContext before (it may have been disabled)
 		if ((int) DOL_VERSION < 24 && !isModEnabled('backportdolcontext')) {
-			return 0;
+			return '';
 		}
-		$done = true;
+		$out = '';
 		// Web Push (lot RT6a): whatever the mode of the real time service, internal users only
 		if (empty($user->socid) && DoliRealtimeWebPush::available()) {
 			$wvars = array(
@@ -85,11 +128,11 @@ class ActionsDoliRealtime
 				'webpush.worker' => dol_buildpath('/dolirealtime/js/webpush-sw.js', 1),
 			);
 			$wfile = dol_buildpath('/dolirealtime/js/webpush.js', 0);
-			print '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($wvars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
+			$out .= '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($wvars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
 				.'<script nonce="'.getNonce().'" src="'.dol_buildpath('/dolirealtime/js/webpush.js', 1).'?v='.((int) @filemtime($wfile)).'"></script>'."\n";
 		}
 		if (!DoliRealtime::isActive()) {
-			return 0;
+			return $out;
 		}
 
 		$rhythm = DoliRealtime::rhythm();
@@ -106,10 +149,8 @@ class ActionsDoliRealtime
 			'realtime.idle' => $rhythm['idle'],
 		);
 		$file = dol_buildpath('/dolirealtime/js/dolirealtime.js', 0);
-		// Printed here: printCommonFooter() does not print the output of its hooks
-		print '<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
-			.'<script nonce="'.getNonce().'" src="'.dol_buildpath('/dolirealtime/js/dolirealtime.js', 1).'?v='.((int) @filemtime($file)).'"></script>'."\n";
 
-		return 0;
+		return $out.'<script nonce="'.getNonce().'">Dolibarr.setContextVars('.json_encode($vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');</script>'."\n"
+			.'<script nonce="'.getNonce().'" src="'.dol_buildpath('/dolirealtime/js/dolirealtime.js', 1).'?v='.((int) @filemtime($file)).'"></script>'."\n";
 	}
 }

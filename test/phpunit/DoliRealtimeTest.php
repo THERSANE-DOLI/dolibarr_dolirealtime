@@ -363,4 +363,42 @@ class DoliRealtimeTest extends TestCase
 			return $r->type;
 		}, $rows));
 	}
+
+	/**
+	 * Scripts of the browser, for the pages of Dolibarr and the application of Inbox (1.4.0): the tool only when the
+	 * service listens, nothing without a user
+	 *
+	 * @return void
+	 */
+	public function testClientScripts()
+	{
+		global $user;
+
+		require_once dirname(__DIR__, 2).'/class/actions_dolirealtime.class.php';
+		$actions = new class ($this->db) extends ActionsDoliRealtime {
+			/**
+			 * @return string
+			 */
+			public function scripts()
+			{
+				return $this->clientScripts();
+			}
+		};
+		$saved = $user;
+		try {
+			$user = new User($this->db);
+			$this->assertSame('', $actions->scripts(), 'no user');
+
+			$user->fetch(1);
+			$this->setConst('REALTIME_MODE', 'standard');
+			$this->assertStringNotContainsString('dolirealtime.js', $actions->scripts(), 'service off');
+
+			$this->setConst('REALTIME_MODE', 'fast');
+			$html = $actions->scripts();
+			$this->assertStringContainsString('"realtime.mode":"fast"', $html);
+			$this->assertStringContainsString('/dolirealtime/js/dolirealtime.js', $html);
+		} finally {
+			$user = $saved;
+		}
+	}
 }
