@@ -5,7 +5,7 @@ Questo modulo è un servizio comune. Da solo non mostra nulla: gli altri moduli 
 ## Modalità
 
 - **Standard**: non cambia nulla. Ogni modulo mantiene il suo aggiornamento abituale.
-- **Rapida**: una sola scheda per browser interroga il server ogni pochi secondi, per tutte le altre schede aperte. Questa chiamata è leggera: non avvia Dolibarr e restituisce solo numeri.
+- **Rapida**: una sola scheda per browser interroga il server ogni pochi secondi, per tutte le altre schede aperte. Questa chiamata è leggera: non avvia Dolibarr e restituisce solo numeri. Se il browser addormenta quella scheda (una finestra lasciata in secondo piano), una scheda visibile prende il suo posto dopo circa un minuto e mezzo.
 - **Istantanea**: lo stesso, e un servizio push (Mercure) installato accanto a Dolibarr consegna subito gli eventi. La chiamata leggera serve allora solo a recuperare, una volta al minuto. Se il servizio si ferma, i browser tornano da soli alla modalità Rapida, non si perde nulla.
 
 Il ritmo segue l'attività. L'intervallo attivo vale finché l'utente lavora in una scheda, l'intervallo di inattività dopo 2 minuti senza azioni. Dopo 30 minuti senza azioni, il browser non interroga più fino all'azione successiva.

@@ -5,7 +5,8 @@ colleagues do, without reloading the page. On its own the module shows nothing.
 
 - **Standard** mode: nothing changes, each module keeps its usual refresh.
 - **Fast** mode: one tab per browser asks the light call `live.php` every few seconds (it does not start Dolibarr),
-  and passes the events to the other tabs.
+  and passes the events to the other tabs. A tab put to sleep by the browser loses this place to a visible tab
+  after 90 seconds of silence.
 - **Instant** mode: a push service (Mercure) delivers the events at once; `live.php` only catches up. One container
   can serve several Dolibarr, one hub per customer with its own keys: `dev/mercure/README.md`.
 - Only numbers travel, never a content. Each user reads only his topics, filtered on the server by a signed token.

@@ -5,7 +5,7 @@ This module is a shared service. On its own it shows nothing: the other modules 
 ## Modes
 
 - **Standard**: nothing changes. Each module keeps its usual refresh.
-- **Fast**: a single tab per browser asks the server every few seconds, for all the other open tabs. This call is light: it does not start Dolibarr and only returns numbers.
+- **Fast**: a single tab per browser asks the server every few seconds, for all the other open tabs. This call is light: it does not start Dolibarr and only returns numbers. If the browser puts that tab to sleep (a window left in the background), a visible tab takes its place after about a minute and a half.
 - **Instant**: the same, and a push service (Mercure) installed beside Dolibarr delivers the events at once. The light call then only catches up, once a minute. If the service stops, the browsers go back to the mode Fast by themselves, nothing is lost.
 
 The rhythm follows the activity. The active interval applies while the user works in a tab, the idle interval after 2 minutes without action. After 30 minutes without action, the browser stops asking until the next action.

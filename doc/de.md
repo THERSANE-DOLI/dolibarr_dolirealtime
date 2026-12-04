@@ -5,7 +5,7 @@ Dieses Modul ist ein gemeinsamer Dienst. Allein zeigt es nichts: die anderen Mod
 ## Modi
 
 - **Standard**: nichts ändert sich. Jedes Modul behält seine übliche Aktualisierung.
-- **Schnell**: ein einziger Tab pro Browser fragt den Server alle paar Sekunden ab, für alle anderen offenen Tabs. Dieser Aufruf ist leicht: er startet Dolibarr nicht und liefert nur Nummern.
+- **Schnell**: ein einziger Tab pro Browser fragt den Server alle paar Sekunden ab, für alle anderen offenen Tabs. Dieser Aufruf ist leicht: er startet Dolibarr nicht und liefert nur Nummern. Versetzt der Browser diesen Tab in den Ruhezustand (ein im Hintergrund gelassenes Fenster), übernimmt nach etwa anderthalb Minuten ein sichtbarer Tab.
 - **Sofort**: ebenso, und ein neben Dolibarr installierter Push-Dienst (Mercure) liefert die Ereignisse sofort. Der leichte Aufruf holt dann nur noch einmal pro Minute nach. Hält der Dienst an, kehren die Browser von selbst zum Modus Schnell zurück, nichts geht verloren.
 
 Der Rhythmus folgt der Aktivität. Das aktive Intervall gilt, solange der Benutzer in einem Tab arbeitet, das Leerlaufintervall nach 2 Minuten ohne Aktion. Nach 30 Minuten ohne Aktion fragt der Browser bis zur nächsten Aktion nicht mehr ab.

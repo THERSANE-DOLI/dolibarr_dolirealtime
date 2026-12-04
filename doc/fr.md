@@ -5,7 +5,7 @@ Ce module est un service commun. Seul, il ne montre rien : il sert aux autres mo
 ## Les modes
 
 - **Standard** : rien ne change. Chaque module garde son rafraîchissement habituel.
-- **Rapide** : un seul onglet par navigateur interroge le serveur toutes les quelques secondes, pour tous les autres onglets ouverts. Cet appel est léger : il ne démarre pas Dolibarr et ne renvoie que des numéros.
+- **Rapide** : un seul onglet par navigateur interroge le serveur toutes les quelques secondes, pour tous les autres onglets ouverts. Cet appel est léger : il ne démarre pas Dolibarr et ne renvoie que des numéros. Si le navigateur endort cet onglet (une fenêtre laissée en arrière-plan), un onglet visible prend sa place au bout d'une minute et demie environ.
 - **Instantané** : de même, et un service de push (Mercure) installé à côté de Dolibarr livre les événements aussitôt. L'appel léger ne sert plus qu'à rattraper, une fois par minute. Si le service s'arrête, les navigateurs reviennent d'eux-mêmes au mode Rapide, rien n'est perdu.
 
 Le rythme suit l'activité. L'intervalle actif s'applique tant que l'utilisateur travaille dans un onglet, l'intervalle d'inactivité après 2 minutes sans action. Après 30 minutes sans action, le navigateur n'interroge plus du tout jusqu'à la prochaine action.

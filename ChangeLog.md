@@ -2,6 +2,8 @@
 
 ## 1.6
 
+- FIX : a tab put to sleep by the browser no longer keeps the events from the other tabs - 1.6.1
+  - a visible tab takes its place after 90 seconds without any sign of it
 - NEW : events sent at once to the push service by the scripts that run for long (collector of calls) - 1.6.0
   - new function `realtimeFlush()` of the contract, called after their publications.
 

@@ -27,7 +27,9 @@
  *
  * - One leader tab per browser for the whole Dolibarr (Web Locks), which asks the light call live.php with a signed
  *   token (ajax/token.php) and passes what it gets to the other tabs (BroadcastChannel). When it is closed, another
- *   tab takes over from the same cursor.
+ *   tab takes over from the same cursor. The leader says it is alive every 20 seconds: a visible tab that hears
+ *   nothing for 90 seconds takes the lock from it (a tab frozen by the browser keeps its lock), and the old leader,
+ *   when it wakes up, finds it lost the lock and becomes a simple tab again.
  * - Rhythm: the active interval while the user is active in any tab, the idle interval after 2 minutes without
  *   activity (a hidden tab is not activity), nothing after 30 minutes (started again by the next activity).
  * - Instant: the leader also listens to the push driver of the settings (its adapter is loaded when the token says
@@ -56,6 +58,11 @@
 	const IDLE_MS = 30 * 60 * 1000;
 	const MARK_MS = 10 * 1000;
 	const CATCH_UP_MS = 60 * 1000;
+	// Sign of life of the leader, and silence after which a visible tab takes its place: longer than the minute of the
+	// timers of a hidden tab slowed down by the browser, so a living leader in the background keeps its place
+	const BEAT_MS = 20 * 1000;
+	const SILENT_MS = 90 * 1000;
+	const WATCH_MS = 15 * 1000;
 	const SEEN_MAX = 500;
 	const name = 'dolibarr-realtime-' + scope;
 	const origin = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -71,6 +78,8 @@
 		status: mode,
 		// Push: settings given with the token, connection, connected
 		push: null, pushKey: '', conn: null, pushOn: false,
+		// Leader lock: last sign of the leader, its own watch, the release of the lock held, the wait in the queue
+		heard: Date.now(), watched: Date.now(), beat: 0, ticket: null, release: null, wait: null,
 	};
 	L.idle = Math.max(L.interval, parseInt(ctx('idle', 60), 10) || 60);
 
@@ -246,8 +255,8 @@
 			await loadScript(push.js);
 		}
 		const adapter = adapters[push.driver];
-		if (!adapter || L.conn || push !== L.push) {
-			// Script of the adapter missing (blocked, not loaded), or other settings meanwhile: the light call alone
+		if (!adapter || L.conn || push !== L.push || !L.leader || L.stopped) {
+			// Script of the adapter missing (blocked, not loaded), other settings or no longer the leader meanwhile
 			return;
 		}
 		try {
@@ -397,14 +406,96 @@
 	function stop() {
 		L.stopped = true;
 		clearTimeout(L.timer);
+		clearInterval(L.beat);
 		closePush();
 		setStatus('standard');
+		// The lock goes to another tab: a stopped leader would keep it for nothing
+		if (L.release) {
+			L.release();
+			L.release = null;
+		}
+		if (L.wait) {
+			L.wait.abort();
+			L.wait = null;
+		}
 	}
 	function becomeLeader() {
 		L.leader = true;
+		L.asleep = false;
 		if (!L.stopped) {
+			clearInterval(L.beat);
+			post({ type: 'beat' });
+			L.beat = setInterval(() => post({ type: 'beat' }), BEAT_MS);
 			schedule(500);
 		}
+	}
+	/** The lock was taken by another tab (this one was silent, frozen by the browser): a simple tab again */
+	function stepDown() {
+		L.leader = false;
+		L.release = null;
+		L.ticket = null;
+		L.heard = Date.now();
+		clearTimeout(L.timer);
+		clearInterval(L.beat);
+		closePush();
+	}
+
+	// ---------- Leader lock ----------
+
+	/**
+	 * Ask the lock: in the queue (held until the tab is closed, the next tab in the queue becomes the leader), or taken
+	 * from a silent leader (steal)
+	 */
+	function askLock(steal) {
+		const ticket = {};
+		let opts = { steal: true };
+		if (!steal) {
+			L.wait = typeof AbortController !== 'undefined' ? new AbortController() : null;
+			opts = L.wait ? { signal: L.wait.signal } : {};
+		}
+		navigator.locks.request(name, opts, () => new Promise((resolve) => {
+			L.wait = null;
+			L.ticket = ticket;
+			L.release = resolve;
+			becomeLeader();
+		})).catch((err) => {
+			if (L.ticket === ticket) {
+				// Held and taken by another tab: back in the queue
+				stepDown();
+				if (!L.stopped) {
+					askLock(false);
+				}
+			} else if (L.leader || L.stopped) {
+				return;
+			} else if (steal) {
+				// Not taken: back in the queue (left before taking it)
+				askLock(false);
+			} else if (!err || err.name !== 'AbortError') {
+				// Locks refused (private window of some browsers): this tab asks for itself
+				becomeLeader();
+			}
+		});
+	}
+	/** A visible tab that hears nothing from the leader for too long takes its place */
+	function watch() {
+		const now = Date.now();
+		const paused = now - L.watched > 3 * WATCH_MS;
+		L.watched = now;
+		if (paused) {
+			// This tab itself was frozen or slowed down: what it heard is not known, the leader gets a new delay
+			L.heard = now;
+			return;
+		}
+		if (L.leader || L.stopped || document.hidden || now - L.heard < SILENT_MS) {
+			return;
+		}
+		L.heard = now;
+		if (L.wait) {
+			// Its place in the queue is no longer needed: it takes the lock now
+			L.wait.abort();
+			L.wait = null;
+		}
+		askLock(true);
 	}
 
 	// ---------- The tool ----------
@@ -458,6 +549,13 @@
 	if (channel) {
 		channel.onmessage = (ev) => {
 			const msg = ev.data || {};
+			if (msg.type !== 'active') {
+				// Every other message comes from the leader: it is alive
+				L.heard = Date.now();
+			}
+			if (msg.type === 'beat') {
+				return;
+			}
 			if (msg.type === 'events') {
 				dispatch(msg);
 			} else if (msg.type === 'cursor') {
@@ -474,8 +572,12 @@
 	window.addEventListener('pagehide', closePush);
 
 	if (channel && navigator.locks && navigator.locks.request) {
-		// Held until the tab is closed: the next tab in the queue becomes the leader
-		navigator.locks.request(name, () => new Promise(() => becomeLeader())).catch(() => becomeLeader());
+		askLock(false);
+		setInterval(watch, WATCH_MS);
+		document.addEventListener('resume', () => {
+			L.heard = Date.now();
+			L.watched = Date.now();
+		});
 	} else {
 		// Old browser: each tab asks for itself
 		becomeLeader();

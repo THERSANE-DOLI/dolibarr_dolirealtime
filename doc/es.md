@@ -5,7 +5,7 @@ Este módulo es un servicio común. Por sí solo no muestra nada: los demás mó
 ## Modos
 
 - **Estándar**: nada cambia. Cada módulo conserva su actualización habitual.
-- **Rápido**: una sola pestaña por navegador consulta el servidor cada pocos segundos, para todas las demás pestañas abiertas. Esta llamada es ligera: no arranca Dolibarr y solo devuelve números.
+- **Rápido**: una sola pestaña por navegador consulta el servidor cada pocos segundos, para todas las demás pestañas abiertas. Esta llamada es ligera: no arranca Dolibarr y solo devuelve números. Si el navegador duerme esa pestaña (una ventana dejada en segundo plano), una pestaña visible ocupa su lugar al cabo de un minuto y medio aproximadamente.
 - **Instantáneo**: lo mismo, y un servicio push (Mercure) instalado junto a Dolibarr entrega los eventos al instante. La llamada ligera solo sirve entonces para recuperar, una vez por minuto. Si el servicio se detiene, los navegadores vuelven por sí mismos al modo Rápido, no se pierde nada.
 
 El ritmo sigue la actividad. El intervalo activo se aplica mientras el usuario trabaja en una pestaña, el intervalo de inactividad tras 2 minutos sin acción. Tras 30 minutos sin acción, el navegador deja de consultar hasta la siguiente acción.
