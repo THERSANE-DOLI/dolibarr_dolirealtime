@@ -64,6 +64,7 @@ if ($path && dol_include_once($path) && realtimeIsActive()) {
 - Temas: `user/<id>` (tema personal) o `<module>/<name>/<id>` (tema compartido, declarado por el hook `realtimeTopics` en el contexto `realtime`, añadiendo los temas en `$this->results['topics']`).
 - Datos: solo enteros, booleanos y códigos cortos `[a-z0-9_]`, listas incluidas.
 - Evento efímero (« está escribiendo »): `realtimeSignal('mymodule', $topics, 'typing', array('conv' => 40))`, nunca escrito en el registro, entregado solo en modo Instantáneo (`event.signal` vale `true`).
+- Script que funciona mucho tiempo (colector, demonio): `realtimeFlush()` después de sus publicaciones, si no el modo Instantáneo espera el final del script (una página no lo necesita).
 - Otro servicio push: hook `realtimePushDrivers` (contexto `realtime`), una clase con los métodos de `DoliRealtimePushDriverInterface`.
 
 En el navegador:

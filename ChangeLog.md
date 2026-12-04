@@ -1,5 +1,10 @@
 # CHANGELOG REAL TIME FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 1.6
+
+- NEW : events sent at once to the push service by the scripts that run for long (collector of calls) - 1.6.0
+  - new function `realtimeFlush()` of the contract, called after their publications.
+
 ## 1.5
 
 - NEW : versions published on GitHub (zip of each one), version block in the setup - 1.5.0

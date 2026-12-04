@@ -20,7 +20,8 @@ rename. Until then both can be installed together without conflict: distinct ide
 classes `DoliRealtime*`, constant `MAIN_MODULE_DOLIREALTIME`), shared contract:
 
 - `module_parts['realtime']` pointing to `lib/realtime_api.lib.php`, with the functions `realtimeIsActive()`,
-  `realtimePublish()`, `realtimeSignal()`, `realtimeClientConfig()`, and for Web Push `realtimeWebPushAvailable()`,
+  `realtimePublish()`, `realtimeSignal()`, `realtimeClientConfig()`, `realtimeFlush()` (scripts that run for long),
+  and for Web Push `realtimeWebPushAvailable()`,
   `realtimeWebPushSend()`, and for the trusted devices `realtimeDevices()` (class `DoliRealtimeDevice`: `login()`,
   `pairStart()`, `pairState()`, `pairAnswer()`, `pairRequest()`, `pairClaim()`, `listing()`, `revoke*()`);
 - the JS tools `Dolibarr.tools.realtime` and `Dolibarr.tools.webpush`, the context vars `realtime.*` and `webpush.*`;

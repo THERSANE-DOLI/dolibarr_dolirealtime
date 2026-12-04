@@ -141,6 +141,20 @@ if (!function_exists('realtimeWebPushSend')) {
 	}
 }
 
+if (!function_exists('realtimeFlush')) {
+	/**
+	 * Send at once the events waiting for the push service. A page sends them at its end by itself: only a script
+	 * that runs for long (collector, daemon) calls it, after its publications, else the events of the mode
+	 * « Instant » would wait for the end of the script (the journal read by live.php gets them anyway).
+	 *
+	 * @return bool False when the push service refused them (the journal keeps them)
+	 */
+	function realtimeFlush()
+	{
+		return DoliRealtimePush::flush(false);
+	}
+}
+
 // ---------- Trusted devices (lot RT6b): a phone that opens one module without any session of Dolibarr ----------
 
 if (!function_exists('realtimeDevices')) {

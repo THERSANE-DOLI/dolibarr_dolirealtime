@@ -64,6 +64,7 @@ if ($path && dol_include_once($path) && realtimeIsActive()) {
 - Topics: `user/<id>` (personal topic) or `<module>/<name>/<id>` (shared topic, declared by the hook `realtimeTopics` in the context `realtime`, by adding the topics to `$this->results['topics']`).
 - Data: integers, booleans and short codes `[a-z0-9_]` only, lists of them included.
 - Short-lived event (« is writing »): `realtimeSignal('mymodule', $topics, 'typing', array('conv' => 40))`, never written to the journal, delivered in mode Instant only (`event.signal` is `true`).
+- Script that runs for long (collector, daemon): `realtimeFlush()` after its publications, else the mode Instant waits for the end of the script (a page does not need it).
 - Another push service: hook `realtimePushDrivers` (context `realtime`), a class with the methods of `DoliRealtimePushDriverInterface`.
 
 In the browser:

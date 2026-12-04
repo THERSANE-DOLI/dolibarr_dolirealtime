@@ -50,7 +50,7 @@ class modDoliRealtime extends DolibarrModules
 		$this->descriptionlong = "DoliRealtimeDescriptionLong";
 		$this->editor_name = 'THERSANE';
 		$this->editor_url = 'https://www.thersane.fr';
-		$this->version = '1.5.0';
+		$this->version = '1.6.0';
 		// Last version published (Setup > Modules > Check the last version): techsane.fr answers the version of the
 		// latest GitHub release as plain text, kept 10 minutes there
 		$this->url_last_version = 'https://techsane.fr/api/download.php?module=dolirealtime&version';

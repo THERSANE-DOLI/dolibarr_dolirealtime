@@ -319,11 +319,12 @@ class DoliRealtimePush
 	}
 
 	/**
-	 * Deliver the messages of the request (end of the request; tests call it)
+	 * Deliver the messages of the request (end of the request; tests and long running scripts call it)
 	 *
-	 * @return bool Delivered, or nothing to deliver
+	 * @param bool $finish End the answer to the browser first (end of a page only, never in the middle of it)
+	 * @return bool        Delivered, or nothing to deliver
 	 */
-	public static function flush()
+	public static function flush($finish = true)
 	{
 		$messages = array_slice(self::$queue, 0, self::MAX_MESSAGES);
 		self::$queue = array();
@@ -337,7 +338,7 @@ class DoliRealtimePush
 		}
 		// The answer goes to the browser first: the user never waits for the hub (PHP-FPM). The session is written
 		// before, else the next request of the user would wait for its lock
-		if (function_exists('fastcgi_finish_request') && !defined('REALTIME_PUSH_NO_FINISH')) {
+		if ($finish && function_exists('fastcgi_finish_request') && !defined('REALTIME_PUSH_NO_FINISH')) {
 			if (session_status() === PHP_SESSION_ACTIVE) {
 				session_write_close();
 			}
